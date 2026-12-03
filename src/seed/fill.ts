@@ -356,7 +356,8 @@ export async function upsertDoc(
       depth: 0,
       data: plan.patch as never,
     })
-    record(s, spec.key, locale, plan)
+    // With unpublished changes the update only reaches the draft, not the live page — say so.
+    record(s, current._status === 'draft' ? `${spec.key} (nur im Entwurf)` : spec.key, locale, plan)
     changed = true
   }
   ;(changed ? s.filled : s.skipped).push(spec.key)
