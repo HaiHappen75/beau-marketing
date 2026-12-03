@@ -431,7 +431,7 @@
     "en": "Agency from Satrup · Mittelangeln · since 2016"
    },
    "layout.@hero.heading": {
-    "de": "Websites, Shops und Sichtbarkeit für Betriebe *im Norden.*",
+    "de": "Websites, Werbung und Sichtbarkeit für Betriebe *im Norden.*",
     "da": "Hjemmesider, shops og synlighed for virksomheder *i Nordtyskland.*",
     "en": "Websites, shops and visibility for businesses *in the north.*"
    },
@@ -1344,35 +1344,6 @@
     "de": "Pro",
     "da": "Pro",
     "en": "Pro"
-   },
-   "packages.3.includes.0.item": {
-    "de": "App- und Theme-Updates",
-    "da": "App- og temaopdateringer",
-    "en": "App and theme updates"
-   },
-   "packages.3.includes.1.item": {
-    "de": "neue Pflichtangaben",
-    "da": "nye lovpligtige oplysninger",
-    "en": "new mandatory information"
-   },
-   "packages.3.includes.2.item": {
-    "de": "kleine Änderungen",
-    "da": "små ændringer",
-    "en": "small changes"
-   },
-   "packages.3.includes.3.item": {
-    "de": "1 h inklusive",
-    "da": "1 time inkluderet",
-    "en": "1 h included"
-   },
-   "packages.3.name": {
-    "de": "Shop-Betreuung",
-    "da": "Shop-support",
-    "en": "Shop support"
-   },
-   "packages.3.description": {
-    "de": "Damit der Shop läuft, während du verkaufst.",
-    "da": "Så shoppen kører, mens du sælger."
    },
    "faq.0.question": {
     "de": "Brauche ich die Betreuung?",

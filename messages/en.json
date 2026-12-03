@@ -21,7 +21,7 @@
     "hostsKicker": "Hosts in the north",
     "packages": "Three packages",
     "packageAppearance": "Presence",
-    "packageAppearanceNote": "Website or shop",
+    "packageAppearanceNote": "Website",
     "packageOperation": "Operation",
     "packageOperationNote": "Care plan",
     "packageVisibility": "Visibility",
@@ -56,7 +56,7 @@
         "title": "Presence",
         "sub": "Website",
         "items": [
-          "Website or shop, fully set up",
+          "Website, fully set up",
           "Structure and copy – together with you",
           "Imprint & privacy policy via eRecht24",
           "Websites on servers in Germany"

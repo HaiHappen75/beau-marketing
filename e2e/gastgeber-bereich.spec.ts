@@ -102,12 +102,13 @@ test('Startseite: Kachel-Band unter dem Hero, SEO-Abschnitt vor „Für die Regi
   await page.goto('/de')
   const main = page.locator('main')
   // Hero A as before.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Websites, Shops und Sichtbarkeit für Betriebe im Norden.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Websites, Werbung und Sichtbarkeit für Betriebe im Norden.')
   await expect(main.getByRole('link', { name: 'Projekt anfragen' }).first()).toHaveAttribute('href', '/de/kontakt')
   await expect(main.getByRole('link', { name: 'Preise ansehen' })).toHaveAttribute('href', '#preise')
 
   const band = main.locator('section', { has: page.getByRole('heading', { name: 'Spezialisiert auf Gastgeber im Norden' }) })
-  await expect(band).toContainText('Restaurants, Wirtshäuser, Landgasthöfe, Ferienwohnungen – wir bauen Websites, die Gäste bringen')
+  // Nachtrag 1: with the rental businesses (third tile: nachtrag-1.spec.ts).
+  await expect(band).toContainText('Restaurants, Wirtshäuser, Landgasthöfe, Ferienwohnungen, Event-Verleih – wir bauen Websites, die Gäste bringen')
   await expect(band.getByRole('link', { name: /Für Restaurants und Gasthöfe/ })).toHaveAttribute('href', GASTRO)
   await expect(band.getByRole('link', { name: /Für Vermieter von Ferienwohnungen/ })).toHaveAttribute('href', HOLIDAY_LET)
   await expect(band.getByRole('link', { name: /Alle Gastgeber-Angebote/ })).toHaveAttribute('href', HUB)
@@ -126,7 +127,7 @@ test('Startseite: Kachel-Band unter dem Hero, SEO-Abschnitt vor „Für die Regi
   // Order: hero → tile band → … → SEO text → region band (whose own Flensburg sentence stays).
   const order = await main.locator('section').evaluateAll((els) => els.map((e) => e.querySelector('h1, h2')?.textContent?.trim() ?? ''))
   const at = (start: string) => order.findIndex((h) => h.startsWith(start))
-  expect(at('Spezialisiert auf Gastgeber')).toBe(at('Websites, Shops und Sichtbarkeit') + 1)
+  expect(at('Spezialisiert auf Gastgeber')).toBe(at('Websites, Werbung und Sichtbarkeit') + 1)
   expect(at('Webdesign-Agentur aus Satrup')).toBe(at('Satrup ist nicht nur') - 1)
   await expect(main.locator('#region').getByRole('link', { name: 'Flensburg', exact: true })).toHaveAttribute('href', '/de/region/flensburg')
 })
@@ -153,7 +154,8 @@ test('Hub: 200, H1, Title, Description, Abschnitte in Reihenfolge, Ziele der But
   expect([...(await page.title())].length).toBeLessThanOrEqual(65)
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    'Website, digitale Speisekarte, Reservierung und Belegungskalender für Restaurants, Gasthöfe und Ferienwohnungen in Schleswig-Holstein. Aus Satrup bei Flensburg, vom Koch gebaut.',
+    // Nachtrag 1 (03.12.2026): with the rental businesses, within 160 characters.
+    'Websites, Speisekarte, Reservierung und Online-Buchung für Restaurants, Ferienwohnungen und Verleiher in Schleswig-Holstein – aus Satrup, vom Koch gebaut.',
   )
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gastgeber im Norden')
   const main = page.locator('main')
