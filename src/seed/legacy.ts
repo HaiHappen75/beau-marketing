@@ -158,7 +158,8 @@ export const LEGACY_SERVICE_TEXTS: Record<string, { field: string; values: (stri
  * Agentur, 03.12.2026: five services — Shopify-Shops left the GmbH.
  */
 export const LEGACY_BLOCK_HEADINGS: Record<string, Record<string, string[]>> = {
-  start: { caseTeaser: ['Echte Betriebe, echte Seiten.'] },
+  // Nachtrag 1 (03.12.2026): H1 of the start page without "Shops".
+  start: { caseTeaser: ['Echte Betriebe, echte Seiten.'], hero: ['Websites, Shops und Sichtbarkeit für Betriebe *im Norden.*'] },
   agentur: { hero: ['Sechs Leistungen. *Drei Pakete.*'] },
 }
 
@@ -265,6 +266,38 @@ export const LEGACY_FLENSBURG = {
   ],
 }
 
+/**
+ * The host band of the start page as the seed of PR #20 wrote it (two tiles).
+ * Nachtrag 1 (03.12.2026): the rental page joins as third tile (BlockSeed._replaces).
+ */
+export const LEGACY_HOME_BLOCKS = {
+  hostTiles: {
+    blockType: 'tiles',
+    style: 'cards',
+    tone: 'offwhite',
+    deOnly: true,
+    heading: 'Spezialisiert auf Gastgeber im Norden',
+    intro:
+      'Restaurants, Wirtshäuser, Landgasthöfe, Ferienwohnungen – wir bauen Websites, die Gäste bringen, und das Werkzeug dahinter: digitale Speisekarte, Reservierung, Belegungskalender. Aus Satrup bei Flensburg.',
+    items: [
+      {
+        title: 'Für Restaurants und Gasthöfe',
+        text: 'Website, Speisekarte per QR, Reservierung und Veranstaltungen aus einer Hand',
+        link: { label: 'Mehr für Restaurants', href: '/gastgeber/gastronomie' },
+      },
+      {
+        title: 'Für Vermieter von Ferienwohnungen',
+        text: 'Eigene Website statt nur Portal – Festpreis, fertig in vier Wochen',
+        link: { label: 'Mehr für Vermieter', href: '/gastgeber/ferienwohnung' },
+      },
+    ],
+    link: { label: 'Alle Gastgeber-Angebote', href: '/gastgeber' },
+  },
+} satisfies Record<string, BlockData>
+
+/** Hourly rate of the first seed; 110 € since 07.10.2026 (Nachtrag 1, 03.12.2026). */
+export const LEGACY_HOURLY_RATE: number[] = [100]
+
 /** Areas of the agency (site-settings) before Angeln was added (03.12.2026, Teil D). */
 export const LEGACY_AREA_SERVED: string[][] = [['Schleswig-Holstein', 'Hamburg', 'Dänemark']]
 
@@ -303,6 +336,10 @@ export const LEGACY_PAGE_META: Record<string, Record<string, string[]>> = {
   // 03.12.2026: the hub names the rental page too (Teil E).
   gastgeber: {
     'meta.title': ['Gastgeber im Norden – Gastronomie & Vermieter'],
+    // Nachtrag 1: 177 characters, with the rental businesses now within 160.
+    'meta.description': [
+      'Website, digitale Speisekarte, Reservierung und Belegungskalender für Restaurants, Gasthöfe und Ferienwohnungen in Schleswig-Holstein. Aus Satrup bei Flensburg, vom Koch gebaut.',
+    ],
   },
 }
 

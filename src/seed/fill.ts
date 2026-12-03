@@ -238,6 +238,32 @@ export function replaceBlocks(rows: unknown, replaces: BlockReplace[], field = '
   return plan
 }
 
+export type RetiredRow = { name: string; price: number; unit: string }
+
+/**
+ * Rows of an array that the business no longer offers (e.g. a package): a row that
+ * still holds exactly the seed values (name, price, unit) is removed — the others
+ * go back as the same objects with their ids, so their texts in the other
+ * languages stay. A row with the name but other values was edited by hand: it
+ * stays and its name is returned in `edited` for the summary. Nachtrag 1, 03.12.2026.
+ */
+export function removeRetiredRows(rows: unknown, retired: RetiredRow[] | undefined, field: string): Plan & { edited: string[] } {
+  const plan = { ...emptyPlan(), edited: [] as string[] }
+  if (!retired?.length || !Array.isArray(rows) || rows.length === 0) return plan
+  const next = (rows as Obj[]).filter((row) => {
+    const r = retired.find((x) => x.name === row.name)
+    if (!r) return true
+    if (row.price === r.price && (row.unit ?? 'once') === r.unit) {
+      plan.legacy.push({ field: `${field}[${r.name}]`, from: `${r.name} (${r.price} €)`, to: null })
+      return false
+    }
+    plan.edited.push(r.name)
+    return true
+  })
+  if (next.length !== rows.length) plan.patch[field] = next
+  return plan
+}
+
 /**
  * A field path with blocks addressed by type: `layout.@packages.kicker` is the
  * kicker of the FIRST block of type "packages", wherever it stands. Plain

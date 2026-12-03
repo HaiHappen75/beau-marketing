@@ -22,7 +22,8 @@ export const SITE_SETTINGS = {
     longitude: null,
     // + the district of Angeln since 03.12.2026 (region pages, Teil D) — Flensburg itself is in Schleswig-Holstein.
     areaServed: [{ name: 'Schleswig-Holstein' }, { name: 'Hamburg' }, { name: 'Dänemark' }, { name: 'Kreis Schleswig-Flensburg' }],
-    hourlyRate: 100,
+    // 110 € since 07.10.2026 (Nachtrag 1, 03.12.2026); 100 € counts as legacy value.
+    hourlyRate: 110,
   },
   seo: { titleSuffix: ' | beau marketing' },
 }
@@ -46,6 +47,15 @@ type ServiceSeed = { slug: string; title: string; shortDescription: string; orde
  * redirects to the websites page (src/lib/legacyUrls.ts).
  */
 export const RETIRED_SERVICES: readonly string[] = ['shopify-shops']
+
+/**
+ * Packages the GmbH no longer offers, by service: an existing row that still holds
+ * exactly these seed values (name, price, unit) is removed; one edited by hand stays
+ * and is reported. Nachtrag 1 (03.12.2026): shop care belongs to the GbR.
+ */
+export const RETIRED_PACKAGES: Record<string, { name: string; price: number; unit: 'once' | 'month' | 'hour' }[]> = {
+  'betreuung-pflege': [{ name: 'Shop-Betreuung', price: 149, unit: 'month' }],
+}
 
 // Prices: style tile price table + Repositionierung (sections 2a/3), all net.
 export const SERVICES: ServiceSeed[] = [
@@ -143,13 +153,7 @@ export const SERVICES: ServiceSeed[] = [
         unit: 'month',
         includes: ['alles aus Plus', 'Pflege des Google-Unternehmensprofils', '2 h Änderungen pro Monat'],
       },
-      {
-        name: 'Shop-Betreuung',
-        price: 149,
-        priceIsFrom: true,
-        unit: 'month',
-        includes: ['App- und Theme-Updates', 'neue Pflichtangaben', 'kleine Änderungen', '1 h inklusive'],
-      },
+      // "Shop-Betreuung" (149 €/month) left with Nachtrag 1 (03.12.2026): the GbR looks after shops — RETIRED_PACKAGES.
     ],
   },
   {

@@ -7,7 +7,7 @@
 import type { IconName } from '../lib/icons'
 import type { SeedMediaKey } from './data'
 import type { Anchor } from './fill'
-import { LEGACY_HUB_BLOCKS } from './legacy'
+import { LEGACY_HOME_BLOCKS, LEGACY_HUB_BLOCKS } from './legacy'
 
 type Faq = { question: string; answer: string }
 type Step = { title: string; text: string }
@@ -184,9 +184,8 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
         'Monatsreport ab Plus',
       ],
     },
-    packages: {
-      'Shop-Betreuung': { description: 'Damit der Shop läuft, während du verkaufst.' },
-    },
+    // Shop-Betreuung left with Nachtrag 1 (03.12.2026) — the GbR looks after shops.
+    packages: {},
     steps: [],
     faq: [
       {
@@ -415,7 +414,11 @@ const GASTRO_PATH = '/gastgeber/gastronomie'
 const HOLIDAY_LET_PATH = '/gastgeber/ferienwohnung'
 const RENTAL_PATH = '/gastgeber/event-verleih'
 
-/** Start page, below the hero: the two host offers. German only — the targets are. */
+/**
+ * Start page, below the hero: the three host offers. German only — the targets are.
+ * Nachtrag 1 (03.12.2026): the rental page as third tile; an untouched band of PR #20
+ * gets it through rule 5 (`_replaces`), a missing band through rule 4 (`_insert`).
+ */
 const HOST_TILES: BlockSeed = {
   blockType: 'tiles',
   style: 'cards',
@@ -423,7 +426,7 @@ const HOST_TILES: BlockSeed = {
   deOnly: true,
   heading: 'Spezialisiert auf Gastgeber im Norden',
   intro:
-    'Restaurants, Wirtshäuser, Landgasthöfe, Ferienwohnungen – wir bauen Websites, die Gäste bringen, und das Werkzeug dahinter: digitale Speisekarte, Reservierung, Belegungskalender. Aus Satrup bei Flensburg.',
+    'Restaurants, Wirtshäuser, Landgasthöfe, Ferienwohnungen, Event-Verleih – wir bauen Websites, die Gäste bringen, und das Werkzeug dahinter: digitale Speisekarte, Reservierung, Belegungskalender, Online-Buchung. Aus Satrup bei Flensburg.',
   items: [
     {
       title: 'Für Restaurants und Gasthöfe',
@@ -435,9 +438,15 @@ const HOST_TILES: BlockSeed = {
       text: 'Eigene Website statt nur Portal – Festpreis, fertig in vier Wochen',
       link: { label: 'Mehr für Vermieter', href: HOLIDAY_LET_PATH },
     },
+    {
+      title: 'Für Event-Verleiher',
+      text: 'Website mit Gerätekatalog, Online-Buchung und Betriebs-App fürs Handy',
+      link: { label: 'Mehr für Verleiher', href: RENTAL_PATH },
+    },
   ],
   link: { label: 'Alle Gastgeber-Angebote', href: HOST_PATH },
   _insert: [{ after: 'hero' }, { before: 'packages' }, 'start'],
+  _replaces: [LEGACY_HOME_BLOCKS.hostTiles],
 }
 
 /** Start page, SEO text (H2 + running text). German only — there is no translation. */
@@ -515,7 +524,8 @@ export const PAGES: PageSeed[] = [
       {
         blockType: 'hero',
         kicker: 'Agentur aus Satrup · Mittelangeln · seit 2016',
-        heading: 'Websites, Shops und Sichtbarkeit für Betriebe *im Norden.*',
+        // Nachtrag 1 (03.12.2026): Werbung instead of Shops — the GmbH no longer builds shops.
+        heading: 'Websites, Werbung und Sichtbarkeit für Betriebe *im Norden.*',
         text: 'Wir bauen Websites, machen dich bei Google sichtbar und gestalten deine Werbung – für Handwerk, Handel und Gastgeber in Schleswig-Holstein, Hamburg und Dänemark.',
         captionName: 'Stephan Beau',
         captionText: 'Inhaber. Du sprichst direkt mit ihm.',
@@ -817,7 +827,8 @@ export const PAGES: PageSeed[] = [
       // 03.12.2026 with the rental page: 65 characters with the brand (decision Stephan, comma version).
       title: 'Gastgeber im Norden – Gastro, Vermieter, Verleih',
       description:
-        'Website, digitale Speisekarte, Reservierung und Belegungskalender für Restaurants, Gasthöfe und Ferienwohnungen in Schleswig-Holstein. Aus Satrup bei Flensburg, vom Koch gebaut.',
+        // Nachtrag 1 (03.12.2026): with the rental businesses, and within 160 characters.
+        'Websites, Speisekarte, Reservierung und Online-Buchung für Restaurants, Ferienwohnungen und Verleiher in Schleswig-Holstein – aus Satrup, vom Koch gebaut.',
     },
     layout: [
       {

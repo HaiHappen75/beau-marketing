@@ -10,6 +10,7 @@ import {
   NAV_FOOTER_LEGAL,
   NAV_HEADER,
   RELEASE,
+  RETIRED_PACKAGES,
   RETIRED_SERVICES,
   SEED_MEDIA,
   SERVICES,
@@ -28,6 +29,7 @@ import {
   insertBlocks,
   mergePlans,
   newSummary,
+  removeRetiredRows,
   replaceBlocks,
   sameBlockContent,
   upsertDoc,
@@ -43,6 +45,7 @@ import {
   LEGACY_BLOCK_KICKERS,
   LEGACY_BLOCK_TEXTS,
   LEGACY_FLENSBURG,
+  LEGACY_HOURLY_RATE,
   LEGACY_BRAND_TAGLINES,
   LEGACY_BRAND_TAGLINES_REDESIGN,
   LEGACY_CASE_CHIPS,
@@ -419,11 +422,11 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
           ),
         // Existing packages: fill new sub-fields per package (matched by name),
         // replace legacy terms and reword legacy items — prices and everything
-        // else stay untouched.
-        custom: (current, locale) =>
-          locale !== 'de'
-            ? emptyPlan()
-            : fillRowsByKey(
+        // else stay untouched. Then retired packages leave (Nachtrag 1) — on top of
+        // the same rows, so both travel in ONE patch of `packages`.
+        custom: (current, locale) => {
+          if (locale !== 'de') return emptyPlan()
+          const filled = fillRowsByKey(
                 current.packages,
                 packages.map(({ name, kicker, description, display, term }) => ({ name, kicker, description, display, term })),
                 'packages',
@@ -457,7 +460,17 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
                   })
                   return changed ? { ...row, includes: next } : row
                 },
-              ),
+              )
+          const retired = removeRetiredRows(filled.patch.packages ?? current.packages, RETIRED_PACKAGES[s.slug], 'packages')
+          for (const name of retired.edited) {
+            ;(summary.services ??= newSummary()).skipped.push(`${s.slug} (Paket ${name} von Hand geändert – nicht entfernt)`)
+          }
+          return {
+            patch: { ...filled.patch, ...retired.patch },
+            filled: filled.filled,
+            legacy: [...filled.legacy, ...retired.legacy],
+          }
+        },
       },
       summary,
     )
@@ -661,6 +674,8 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
       data: { de: SITE_SETTINGS },
       legacy: (field, value) =>
         (field === 'siteName' && LEGACY_SITE_NAME.includes(value as string)) ||
+        // Hourly rate of the first seed → 110 € (since 07.10.2026, Nachtrag 1).
+        (field === 'company.hourlyRate' && LEGACY_HOURLY_RATE.includes(value as number)) ||
         // The areas as the earlier seed wrote them (all rows, same order) → + Kreis Schleswig-Flensburg.
         (field === 'company.areaServed' &&
           Array.isArray(value) &&
@@ -903,7 +918,7 @@ export function formatSummary(summary: SeedSummary): string {
     )) {
       lines.push(`  ↳ nicht übersetzt: ${x}`)
     }
-    for (const x of s.skipped.filter((k) => k.includes('nicht umgestellt') || k.includes('(Region '))) {
+    for (const x of s.skipped.filter((k) => k.includes('nicht umgestellt') || k.includes('nicht entfernt') || k.includes('(Region '))) {
       lines.push(`  ↳ nicht geändert: ${x}`)
     }
     for (const x of s.filledFields.filter(isInsertedBlock)) {

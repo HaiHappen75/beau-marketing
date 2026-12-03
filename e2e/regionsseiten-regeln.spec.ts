@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { LOCAL_PAGE_MIN_CHARS, layoutText, localContentErrors } from '../src/lib/localContent'
 import { legacyUrlTarget } from '../src/lib/legacyUrls'
 import { isRegionSubpage, regionPath } from '../src/lib/regionServices'
-import { replaceBlocks, sameBlockContent } from '../src/seed/fill'
+import { removeRetiredRows, replaceBlocks, sameBlockContent } from '../src/seed/fill'
 import { LEGACY_HUB_BLOCKS } from '../src/seed/legacy'
 
 // Rules of the region pages and the seed (03.12.2026). Pure functions, no browser,
@@ -81,6 +81,22 @@ test(`Sperre gegen dünne Seiten: mit Abschnitten zählt die ganze Seite, ab ${L
   // Without sections the older rule stays: intro ≥ 600 and a local reference.
   expect(localContentErrors({ intro: text(700) }).map((e) => e.path)).toEqual(['localReference'])
   expect(localContentErrors({ intro: text(700), localReference: { type: 'regional', regionalNote: 'Grenzregion' } })).toEqual([])
+})
+
+test('Paket zurückziehen (Nachtrag 1): nur die unveränderte Zeile geht, die anderen bleiben dieselben Objekte', () => {
+  const retired = [{ name: 'Shop-Betreuung', price: 149, unit: 'month' }]
+  const basis: Row = { id: 'p0', name: 'Basis', price: 49, unit: 'month' }
+  const shop: Row = { id: 'p3', name: 'Shop-Betreuung', price: 149, priceIsFrom: true, unit: 'month' }
+  const plan = removeRetiredRows([basis, shop], retired, 'packages')
+  expect(plan.patch.packages).toEqual([basis])
+  expect((plan.patch.packages as Row[])[0]).toBe(basis)
+  expect(plan.legacy).toEqual([{ field: 'packages[Shop-Betreuung]', from: 'Shop-Betreuung (149 €)', to: null }])
+  // Second run: nothing left to remove.
+  expect(removeRetiredRows([basis], retired, 'packages')).toEqual({ patch: {}, filled: [], legacy: [], edited: [] })
+  // Price changed by hand: stays, reported.
+  const edited = removeRetiredRows([basis, { ...shop, price: 159 }], retired, 'packages')
+  expect(edited.patch).toEqual({})
+  expect(edited.edited).toEqual(['Shop-Betreuung'])
 })
 
 test('Pfade der Regionsseiten und Shopify-Weiterleitung', () => {

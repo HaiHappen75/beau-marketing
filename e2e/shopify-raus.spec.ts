@@ -56,6 +56,7 @@ test('Startseite (de): neue Texte ohne Shopify; da/en nur Leistungsliste und Foo
   expect(withoutBrands).not.toContain('Shopify')
   // Package "Auftritt": only the website now.
   await expect(main).not.toContainText('Website oder Shopify-Shop')
+  await expect(main).not.toContainText('Website oder Shop')
 
   for (const [locale, kicker] of [
     ['da', 'Fem ydelser'],

@@ -21,7 +21,7 @@
     "hostsKicker": "Værter i nord",
     "packages": "Tre pakker",
     "packageAppearance": "Tilstedeværelse",
-    "packageAppearanceNote": "Hjemmeside eller shop",
+    "packageAppearanceNote": "Hjemmeside",
     "packageOperation": "Drift",
     "packageOperationNote": "Vedligeholdelsesabonnement",
     "packageVisibility": "Synlighed",
@@ -56,7 +56,7 @@
         "title": "Tilstedeværelse",
         "sub": "Hjemmeside",
         "items": [
-          "Hjemmeside eller shop, færdig opsat",
+          "Hjemmeside, færdigt opsat",
           "Struktur og tekster – sammen med dig",
           "Kolofon og privatlivspolitik via eRecht24",
           "Hjemmesider på servere i Tyskland"

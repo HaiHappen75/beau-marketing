@@ -19,7 +19,7 @@ const PLACEHOLDERS = [new RegExp(['Muster', 'stra'].join('')), new RegExp(['12 3
 
 test('Startseite: Hero, Paketpreise aus den Leistungen, keine Platzhalter', async ({ page }) => {
   await page.goto('/de')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Websites, Shops und Sichtbarkeit')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Websites, Werbung und Sichtbarkeit')
   const packages = page.locator('#preise')
   await expect(packages).toContainText('1.900 €')
   await expect(packages).toContainText('49 €')

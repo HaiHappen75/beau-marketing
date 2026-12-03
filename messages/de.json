@@ -20,7 +20,7 @@
     "hostsKicker": "Gastgeber im Norden",
     "packages": "Drei Pakete",
     "packageAppearance": "Auftritt",
-    "packageAppearanceNote": "Website oder Shop",
+    "packageAppearanceNote": "Website",
     "packageOperation": "Betrieb",
     "packageOperationNote": "Pflege-Abo",
     "packageVisibility": "Sichtbarkeit",
@@ -54,7 +54,7 @@
         "title": "Auftritt",
         "sub": "Website",
         "items": [
-          "Website oder Shop, fertig eingerichtet",
+          "Website, fertig eingerichtet",
           "Struktur und Texte – mit dir zusammen",
           "Impressum & Datenschutz über eRecht24",
           "Websites auf Servern in Deutschland"
