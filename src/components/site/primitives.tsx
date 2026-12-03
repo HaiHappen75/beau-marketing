@@ -77,6 +77,8 @@ type ButtonProps = {
   variant?: 'primary' | 'secondary'
   onDark?: boolean
   className?: string
+  /** Pins an internal path to one language (German fallback pages under /da, /en). */
+  locale?: string
 }
 
 /** Another website (not a path, mail, phone or anchor of this one). */
@@ -85,7 +87,7 @@ export const isExternalHref = (href: string) => /^https?:/.test(href)
 export const EXTERNAL_LINK = { target: '_blank', rel: 'noopener' } as const
 
 /** Orange/black button. Internal paths go through the locale-aware Link. */
-export function ButtonLink({ href, children, variant = 'primary', onDark = false, className = '' }: ButtonProps) {
+export function ButtonLink({ href, children, variant = 'primary', onDark = false, className = '', locale }: ButtonProps) {
   const base =
     'inline-flex min-h-11 items-center justify-center rounded-[3px] text-[17px] font-extrabold no-underline transition-colors'
   const look =
@@ -101,7 +103,7 @@ export function ButtonLink({ href, children, variant = 'primary', onDark = false
     )
   }
   return (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cls} {...(locale ? { locale } : {})}>
       {children}
     </Link>
   )

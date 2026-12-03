@@ -79,48 +79,56 @@ test('JSON-LD: Service mit Nettopreis, Breadcrumb, Organization mit areaServed, 
   }
   expect(graph.some((n) => n['@type'] === 'BreadcrumbList')).toBe(true)
   const org = graph.find((n) => n['@type'] === 'Organization') as { areaServed: unknown[] }
-  expect(org.areaServed).toHaveLength(3)
+  // + Kreis Schleswig-Flensburg since 03.12.2026 (Angeln, Teil D).
+  expect(org.areaServed).toHaveLength(4)
   const brands = graph.filter((n) => n['@type'] === 'Brand')
   expect(brands.length).toBeGreaterThan(0)
   for (const b of brands) expect(String(b['@id'])).toMatch(/\/de\/marken#[a-z-]+$/)
 })
 
-test('Landingpage Flensburg: Inhalt, Entfernung, keine gestrichenen Aussagen', async ({ page, request }) => {
+// Since 03.12.2026 (Regionsseiten Welle 1) the Flensburg page has sections; the
+// region pages have their own spec (regionsseiten.spec.ts). Kept here: the basics
+// of the landing page and the FAQ in the new wording of the SecondBrain file.
+test('Landingpage Flensburg: Inhalt, Termin vor Ort, Strukturdaten', async ({ page, request }) => {
   const res = await page.goto('/de/region/flensburg')
   expect(res?.status()).toBe(200)
-  await expect(page.locator('h1')).toContainText('Flensburg')
-  await expect(page.getByRole('link', { name: 'Termin vor Ort' })).toHaveAttribute('href', '#vorbei')
-  await expect(page.locator('#vorbei')).toContainText('gut 20 km')
-  await expect(page.getByText('Keramikwerkstatt Hinrichsen').first()).toBeVisible()
-  const text = await page.locator('main').innerText()
-  for (const struck of ['Mitbewerber', 'Sønderjylland', 'fast immer', 'Glücksburg', 'Profile in beiden Sprachen', 'Schilder']) {
-    expect(text, struck).not.toContain(struck)
-  }
+  await expect(page.locator('h1')).toHaveText('Webdesign für Flensburg – von einer Agentur aus der Region.')
+  await expect(page.locator('main').getByRole('link', { name: 'Termin vor Ort ausmachen' })).toHaveAttribute('href', '/de/kontakt?leistung=websites')
+  await expect(page.getByText('Keramikwerkstatt Hinrichsen, Mittelangeln: Onlineshop, erste Suchmaschinenoptimierung, Beratung.')).toBeVisible()
+  // Older template is gone: no "Wir kommen vorbei" band, no invented distance.
+  await expect(page.locator('#vorbei')).toHaveCount(0)
+  expect(await page.locator('main').innerText()).not.toContain('gut 20 km')
   const types = (await graphOf(page)).map((n) => n['@type'])
-  for (const t of ['WebPage', 'BreadcrumbList', 'FAQPage']) expect(types).toContain(t)
+  for (const t of ['WebPage', 'BreadcrumbList', 'FAQPage', 'Service']) expect(types).toContain(t)
 
   expect((await request.get('/de/region/kiel')).status()).toBe(404)
 })
 
 test('Landingpage Flensburg: sechs FAQ-Fragen, FAQPage genau einmal mit allen sechs', async ({ page }) => {
   await page.goto('/de/region/flensburg')
-  const added = [
-    'Was kostet eine Website für einen Betrieb in Flensburg?',
+  const questions = [
+    'Kommt ihr wirklich nach Flensburg in den Betrieb?',
+    'Was kostet es, in Flensburg eine Homepage erstellen zu lassen?',
+    'Könnt ihr die Website auch auf Dänisch machen?',
+    'Lohnt sich ein Google-Profil für einen Laden in der Innenstadt?',
     'Wie lange dauert es, bis meine Website online ist?',
-    'Macht ihr auch Visitenkarten, Flyer und Logos?',
+    'Macht ihr auch Flyer, Visitenkarten und Logos?',
   ]
-  await expect(page.locator('main details summary')).toHaveCount(6)
-  for (const q of added) await expect(page.locator('main summary', { hasText: q })).toHaveCount(1)
-  const faqs = (await graphOf(page)).filter((n) => n['@type'] === 'FAQPage') as { mainEntity: { name: string }[] }[]
+  // The question is the first text of <summary>; the "+" after it is decoration.
+  const visible = await page.locator('main details summary').evaluateAll((els) => els.map((e) => e.childNodes[0]?.textContent?.trim()))
+  expect(visible).toEqual(questions)
+  const faqs = (await graphOf(page)).filter((n) => n['@type'] === 'FAQPage') as {
+    mainEntity: { name: string; acceptedAnswer: { text: string } }[]
+  }[]
   expect(faqs).toHaveLength(1)
-  expect(faqs[0].mainEntity).toHaveLength(6)
-  expect(faqs[0].mainEntity.map((q) => q.name)).toEqual(expect.arrayContaining(added))
+  expect(faqs[0].mainEntity.map((q) => q.name)).toEqual(questions)
+  // The link in an answer is plain text in the JSON-LD.
+  expect(faqs[0].mainEntity[5].acceptedAnswer.text).toBe('Ja, gestaltet bei uns und gedruckt bei Partnerdruckereien.')
 })
 
 test('Leistungsseiten: Meta-Title aus dem CMS, Marke einmal, da/en unverändert', async ({ page }) => {
   const titles: [string, string][] = [
     ['/de/agentur/websites', 'Homepage erstellen lassen ab 1.900 €'],
-    ['/de/agentur/shopify-shops', 'Shopify-Shop erstellen lassen ab 3.900 €'],
     ['/de/agentur/betreuung-pflege', 'Website-Betreuung und Wartung ab 49 € im Monat'],
     ['/de/agentur/lokale-sichtbarkeit', 'Google-Unternehmensprofil und lokales SEO'],
     ['/de/agentur/apps-software', 'App- und Softwareentwicklung für Betriebe'],
@@ -142,10 +150,11 @@ test('Leistungsseiten: Meta-Title aus dem CMS, Marke einmal, da/en unverändert'
 
 test('Startseite: Title nach Konvention, Markenname nur einmal, neue Description', async ({ page }) => {
   await page.goto('/de')
-  await expect(page).toHaveTitle('Webdesign & Shopify in Schleswig-Holstein | beau marketing')
+  // 03.12.2026 without Shopify (Teil F, Textvorschläge Cowork).
+  await expect(page).toHaveTitle('Webdesign & Werbeagentur in Schleswig-Holstein | beau marketing')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    'Websites, Shopify-Shops und lokale Sichtbarkeit für Betriebe in Schleswig-Holstein, Hamburg und Dänemark – transparente Preise, Betreuung aus Satrup in Angeln.',
+    'Websites, lokale Sichtbarkeit, Google-Anzeigen und Werbemittel für Betriebe in Schleswig-Holstein – spezialisiert auf Gastgeber. Aus Satrup bei Flensburg.',
   )
   for (const locale of ['da', 'en']) {
     await page.goto(`/${locale}`)

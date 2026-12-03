@@ -177,7 +177,18 @@ export const FaqBlock: Block = {
 export const CtaBlock: Block = {
   slug: 'cta',
   labels: { singular: 'Handlungsaufforderung', plural: 'Handlungsaufforderungen' },
-  fields: [heading, { name: 'text', label: 'Text', type: 'textarea', localized: true }, link('button', 'Button')],
+  fields: [
+    heading,
+    { name: 'text', label: 'Text', type: 'textarea', localized: true },
+    link('button', 'Button'),
+    {
+      name: 'portrait',
+      label: 'Porträt des Ansprechpartners',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Leer = kein Foto. Name und Rolle daneben kommen vom Autor „Stephan Beau“.' },
+    },
+  ],
 }
 
 export const TextImageBlock: Block = {
@@ -450,6 +461,13 @@ export const ProseBlock: Block = {
       localized: true,
       admin: { description: 'Absätze durch eine Leerzeile trennen. Interne Links im Text: [Flensburg](/region/flensburg).' },
     },
+    {
+      name: 'badge',
+      label: 'Partner-SH-Siegel neben dem Text',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { description: 'Das Siegel aus „Trust“ – unverändert und mit Pflichtlink auf partner-sh.de.' },
+    },
     tone,
     deOnly,
   ],
@@ -487,9 +505,16 @@ export const PointsBlock: Block = {
           admin: { description: 'Nur bei „Punkte mit Icon“.' },
         },
         { name: 'title', label: 'Titel', type: 'text', localized: true },
-        { name: 'text', label: 'Text', type: 'textarea', localized: true },
+        {
+          name: 'text',
+          label: 'Text',
+          type: 'textarea',
+          localized: true,
+          admin: { description: 'Interne Links im Text: [SEO Flensburg](/region/flensburg/seo).' },
+        },
       ],
     },
+    { name: 'outro', label: 'Satz unter den Punkten', type: 'textarea', localized: true },
     link('link', 'Button'),
     tone,
     deOnly,
@@ -534,7 +559,13 @@ export const PricingBlock: Block = {
         {
           type: 'row',
           fields: [
-            { name: 'price', label: 'Preis (€, netto)', type: 'number', min: 0, required: true, admin: { width: '40%' } },
+            {
+              name: 'price',
+              label: 'Preis (€, netto)',
+              type: 'number',
+              min: 0,
+              admin: { width: '40%', description: 'Leer = Zeile ohne Preis, nur mit Hinweis (z. B. „Festpreis nach Erstgespräch“).' },
+            },
             { name: 'priceIsFrom', label: '„ab“-Preis', type: 'checkbox', defaultValue: false, admin: { width: '20%' } },
             {
               name: 'unit',
@@ -551,7 +582,20 @@ export const PricingBlock: Block = {
           ],
         },
         { name: 'note', label: 'Hinweis am Preis', type: 'text', localized: true, admin: { description: 'z. B. „Voll anrechenbar“.' } },
-        { name: 'text', label: 'Text', type: 'textarea', localized: true },
+        {
+          name: 'text',
+          label: 'Text',
+          type: 'textarea',
+          localized: true,
+          admin: { description: 'Interne Links im Text: [Mehr zu SEO in Flensburg](/region/flensburg/seo).' },
+        },
+        {
+          name: 'schemaSkip',
+          label: 'Nicht als Angebot in den strukturierten Daten',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: { description: 'Für Preise einer anderen Leistung, die hier nur genannt werden (z. B. SEO auf der Webdesign-Seite).' },
+        },
         {
           name: 'items',
           label: 'Häkchen',
@@ -567,6 +611,14 @@ export const PricingBlock: Block = {
     deOnly,
   ],
 }
+
+/**
+ * Sections of the region pages (collection "locations", 03.12.2026). Only the
+ * blocks the texts need: every block type costs its own tables per collection
+ * (and again for the versions). No images — the pages work with text layouts,
+ * the SH badge (prose) and the portrait (cta).
+ */
+export const regionBlocks: Block[] = [ProseBlock, PointsBlock, PricingBlock, OfferBlock, FaqBlock, CtaBlock]
 
 export const pageBlocks: Block[] = [
   HeroBlock,

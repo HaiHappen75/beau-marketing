@@ -48,6 +48,7 @@ const BCP47: Record<Locale, string> = { de: 'de-DE', en: 'en', da: 'da' }
 /** schema.org place type for an area name (countries, German states, anything else). */
 const COUNTRIES = new Set(['Dänemark', 'Deutschland', 'Danmark', 'Denmark'])
 const STATES = new Set(['Schleswig-Holstein', 'Hamburg'])
+// Everything else (e.g. "Kreis Schleswig-Flensburg") is an AdministrativeArea.
 const placeType = (name: string) => (COUNTRIES.has(name) ? 'Country' : STATES.has(name) ? 'State' : 'AdministrativeArea')
 /** areaServed values for place names. */
 export const areaServedFromNames = (names: readonly string[]) =>
@@ -344,6 +345,49 @@ export function offerPageServiceNode(input: {
     url: canonical,
     ...(areaServed.length ? { areaServed } : {}),
     ...(audience ? { audience: { '@type': 'Audience', audienceType: audience } } : {}),
+    ...(offers.length ? { offers: offers.map(offerNode) } : {}),
+  }
+}
+
+/**
+ * The area of a region page: a town as City (Flensburg), a stretch of land as
+ * Place inside its district (Angeln, in Kreis Schleswig-Flensburg). From the
+ * location fields `place`, `areaType` and `region` — no code per region.
+ */
+export function regionAreaNode(loc: { place: string; areaType?: 'city' | 'place' | null; region?: string | null }): JsonLdNode {
+  if (loc.areaType === 'place') {
+    return {
+      '@type': 'Place',
+      name: loc.place,
+      ...(loc.region ? { containedInPlace: { '@type': 'AdministrativeArea', name: loc.region } } : {}),
+    }
+  }
+  return { '@type': 'City', name: loc.place }
+}
+
+/**
+ * A region page (e.g. /de/region/angeln/seo): one Service of the agency for that
+ * area, with one Offer per price the page shows (pricing rows, offer blocks) —
+ * none on pages without a price (Google Ads, Werbung).
+ */
+export function regionServiceNode(input: {
+  canonical: string
+  name: string
+  serviceType: string
+  description?: string | null
+  area: JsonLdNode
+  offers: PricedItem[]
+}): JsonLdNode {
+  const { canonical, name, serviceType, description, area, offers } = input
+  return {
+    '@type': 'Service',
+    '@id': `${canonical}#service`,
+    name,
+    ...(description ? { description } : {}),
+    serviceType,
+    provider: ref(AGENCY_ID),
+    url: canonical,
+    areaServed: area,
     ...(offers.length ? { offers: offers.map(offerNode) } : {}),
   }
 }

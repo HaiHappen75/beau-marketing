@@ -318,6 +318,10 @@ export interface Page {
                */
               href?: string | null;
             };
+            /**
+             * Leer = kein Foto. Name und Rolle daneben kommen vom Autor „Stephan Beau“.
+             */
+            portrait?: (number | null) | Media;
             id?: string | null;
             blockName?: string | null;
             blockType: 'cta';
@@ -505,6 +509,10 @@ export interface Page {
              * Absätze durch eine Leerzeile trennen. Interne Links im Text: [Flensburg](/region/flensburg).
              */
             text?: string | null;
+            /**
+             * Das Siegel aus „Trust“ – unverändert und mit Pflichtlink auf partner-sh.de.
+             */
+            badge?: boolean | null;
             tone?: ('white' | 'offwhite') | null;
             /**
              * Für Abschnitte, die auf Nur-Deutsch-Seiten verlinken oder nicht übersetzt sind.
@@ -544,10 +552,14 @@ export interface Page {
                       )
                     | null;
                   title?: string | null;
+                  /**
+                   * Interne Links im Text: [SEO Flensburg](/region/flensburg/seo).
+                   */
                   text?: string | null;
                   id?: string | null;
                 }[]
               | null;
+            outro?: string | null;
             link?: {
               label?: string | null;
               /**
@@ -578,14 +590,24 @@ export interface Page {
               | {
                   display?: ('card' | 'row') | null;
                   name?: string | null;
-                  price: number;
+                  /**
+                   * Leer = Zeile ohne Preis, nur mit Hinweis (z. B. „Festpreis nach Erstgespräch“).
+                   */
+                  price?: number | null;
                   priceIsFrom?: boolean | null;
                   unit?: ('once' | 'month' | 'hour') | null;
                   /**
                    * z. B. „Voll anrechenbar“.
                    */
                   note?: string | null;
+                  /**
+                   * Interne Links im Text: [Mehr zu SEO in Flensburg](/region/flensburg/seo).
+                   */
                   text?: string | null;
+                  /**
+                   * Für Preise einer anderen Leistung, die hier nur genannt werden (z. B. SEO auf der Webdesign-Seite).
+                   */
+                  schemaSkip?: boolean | null;
                   items?:
                     | {
                         item?: string | null;
@@ -1173,7 +1195,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Veröffentlichen nur mit echtem lokalem Inhalt: Einleitung ab 600 Zeichen und ein lokaler Bezug.
+ * Je Region bis zu vier Seiten: Webdesign (/region/<ort>) und je eine Seite für SEO, Google Ads und Werbung mit der Webdesign-Seite als „Region“. Veröffentlichen nur mit echtem lokalem Inhalt: Einstieg und Abschnitte zusammen ab 1500 Zeichen.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "locations".
@@ -1185,21 +1207,260 @@ export interface Location {
    * URL-Pfad. Wird aus dem Namen erzeugt, kann überschrieben werden.
    */
   slug?: string | null;
+  /**
+   * Webdesign = Hauptseite der Region (/region/<ort>), die anderen hängen darunter (/region/<ort>/seo usw.).
+   */
+  serviceType: 'webdesign' | 'seo' | 'sea' | 'werbung';
+  parent?: (number | null) | Location;
   place: string;
+  /**
+   * Bei einer Gegend der Kreis, z. B. „Kreis Schleswig-Flensburg“.
+   */
   region?: string | null;
+  /**
+   * An: /da und /en antworten 404, kein hreflang. Aus: die anderen Sprachen zeigen den deutschen Text mit Canonical auf /de (so läuft Flensburg seit dem Start).
+   */
+  germanOnly?: boolean | null;
+  areaType?: ('city' | 'place') | null;
+  /**
+   * Nachbarregionen. Jede Seite der Region verlinkt dort dieselbe Leistung (Kasten am Seitenende).
+   */
+  nearby?: (number | Location)[] | null;
   service?: (number | null) | Service;
   /**
    * *Betonung* in Sternchen wird kursiv. Leer = Titel.
    */
   headline?: string | null;
+  /**
+   * Einleitungstext unter der Überschrift, ohne eigene Zwischenüberschrift.
+   */
   lead?: string | null;
+  /**
+   * Mit Abschnitten gilt der neue Aufbau (Leistungs-Reiter, Abschnitte, Kasten „Auch in der Nähe“). Interne Links im Text: [SEO Flensburg](/region/flensburg/seo).
+   */
+  layout?:
+    | (
+        | {
+            kicker?: string | null;
+            /**
+             * *Betonung* in Sternchen wird kursiv.
+             */
+            heading?: string | null;
+            /**
+             * Absätze durch eine Leerzeile trennen. Interne Links im Text: [Flensburg](/region/flensburg).
+             */
+            text?: string | null;
+            /**
+             * Das Siegel aus „Trust“ – unverändert und mit Pflichtlink auf partner-sh.de.
+             */
+            badge?: boolean | null;
+            tone?: ('white' | 'offwhite') | null;
+            /**
+             * Für Abschnitte, die auf Nur-Deutsch-Seiten verlinken oder nicht übersetzt sind.
+             */
+            deOnly?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'prose';
+          }
+        | {
+            style?: ('icons' | 'steps') | null;
+            kicker?: string | null;
+            /**
+             * *Betonung* in Sternchen wird kursiv.
+             */
+            heading?: string | null;
+            intro?: string | null;
+            items?:
+              | {
+                  /**
+                   * Nur bei „Punkte mit Icon“.
+                   */
+                  icon?:
+                    | (
+                        | 'website'
+                        | 'menu'
+                        | 'phone'
+                        | 'calendar'
+                        | 'legal'
+                        | 'languages'
+                        | 'table'
+                        | 'person'
+                        | 'document'
+                        | 'megaphone'
+                        | 'controls'
+                        | 'clock'
+                      )
+                    | null;
+                  title?: string | null;
+                  /**
+                   * Interne Links im Text: [SEO Flensburg](/region/flensburg/seo).
+                   */
+                  text?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            outro?: string | null;
+            link?: {
+              label?: string | null;
+              /**
+               * z. B. /kontakt
+               */
+              href?: string | null;
+            };
+            tone?: ('white' | 'offwhite') | null;
+            /**
+             * Für Abschnitte, die auf Nur-Deutsch-Seiten verlinken oder nicht übersetzt sind.
+             */
+            deOnly?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'points';
+          }
+        | {
+            kicker?: string | null;
+            /**
+             * *Betonung* in Sternchen wird kursiv.
+             */
+            heading?: string | null;
+            intro?: string | null;
+            /**
+             * Jedes Angebot mit Name und Preis erscheint auch im JSON-LD der Seite.
+             */
+            offers?:
+              | {
+                  display?: ('card' | 'row') | null;
+                  name?: string | null;
+                  /**
+                   * Leer = Zeile ohne Preis, nur mit Hinweis (z. B. „Festpreis nach Erstgespräch“).
+                   */
+                  price?: number | null;
+                  priceIsFrom?: boolean | null;
+                  unit?: ('once' | 'month' | 'hour') | null;
+                  /**
+                   * z. B. „Voll anrechenbar“.
+                   */
+                  note?: string | null;
+                  /**
+                   * Interne Links im Text: [Mehr zu SEO in Flensburg](/region/flensburg/seo).
+                   */
+                  text?: string | null;
+                  /**
+                   * Für Preise einer anderen Leistung, die hier nur genannt werden (z. B. SEO auf der Webdesign-Seite).
+                   */
+                  schemaSkip?: boolean | null;
+                  items?:
+                    | {
+                        item?: string | null;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            footnote?: string | null;
+            primary?: {
+              label?: string | null;
+              /**
+               * z. B. /kontakt
+               */
+              href?: string | null;
+            };
+            secondary?: {
+              label?: string | null;
+              /**
+               * z. B. /kontakt
+               */
+              href?: string | null;
+            };
+            /**
+             * Für Abschnitte, die auf Nur-Deutsch-Seiten verlinken oder nicht übersetzt sind.
+             */
+            deOnly?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pricing';
+          }
+        | {
+            style?: ('box' | 'columns' | 'plain') | null;
+            kicker?: string | null;
+            /**
+             * *Betonung* in Sternchen wird kursiv. Mit Preis zugleich der Angebotsname im JSON-LD.
+             */
+            heading: string;
+            /**
+             * Absätze durch eine Leerzeile trennen.
+             */
+            text?: string | null;
+            items?:
+              | {
+                  item: string;
+                  id?: string | null;
+                }[]
+              | null;
+            /**
+             * Leer = kein Preis, kein Angebot im JSON-LD.
+             */
+            price?: number | null;
+            priceIsFrom?: boolean | null;
+            unit?: ('once' | 'month' | 'hour') | null;
+            link?: {
+              label?: string | null;
+              /**
+               * z. B. /kontakt
+               */
+              href?: string | null;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'offer';
+          }
+        | {
+            /**
+             * *Betonung* in Sternchen wird kursiv.
+             */
+            heading?: string | null;
+            items?:
+              | {
+                  question: string;
+                  answer: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'faq';
+          }
+        | {
+            /**
+             * *Betonung* in Sternchen wird kursiv.
+             */
+            heading?: string | null;
+            text?: string | null;
+            button?: {
+              label?: string | null;
+              /**
+               * z. B. /kontakt
+               */
+              href?: string | null;
+            };
+            /**
+             * Leer = kein Foto. Name und Rolle daneben kommen vom Autor „Stephan Beau“.
+             */
+            portrait?: (number | null) | Media;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'cta';
+          }
+      )[]
+    | null;
   introHeading?: string | null;
   /**
-   * Pflicht zum Veröffentlichen, mindestens 600 Zeichen, echter Ortsbezug.
+   * Ohne Abschnitte Pflicht zum Veröffentlichen, mindestens 600 Zeichen, echter Ortsbezug.
    */
   intro?: string | null;
   /**
-   * Pflicht zum Veröffentlichen: Referenz vor Ort oder regionale Besonderheit.
+   * Ohne Abschnitte Pflicht zum Veröffentlichen: Referenz vor Ort oder regionale Besonderheit.
    */
   localReference?: {
     type?: ('case' | 'regional') | null;
@@ -1620,6 +1881,7 @@ export interface PagesSelect<T extends boolean = true> {
                     label?: T;
                     href?: T;
                   };
+              portrait?: T;
               id?: T;
               blockName?: T;
             };
@@ -1751,6 +2013,7 @@ export interface PagesSelect<T extends boolean = true> {
               kicker?: T;
               heading?: T;
               text?: T;
+              badge?: T;
               tone?: T;
               deOnly?: T;
               id?: T;
@@ -1771,6 +2034,7 @@ export interface PagesSelect<T extends boolean = true> {
                     text?: T;
                     id?: T;
                   };
+              outro?: T;
               link?:
                 | T
                 | {
@@ -1798,6 +2062,7 @@ export interface PagesSelect<T extends boolean = true> {
                     unit?: T;
                     note?: T;
                     text?: T;
+                    schemaSkip?: T;
                     items?:
                       | T
                       | {
@@ -1951,11 +2216,155 @@ export interface ServicesSelect<T extends boolean = true> {
 export interface LocationsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  serviceType?: T;
+  parent?: T;
   place?: T;
   region?: T;
+  germanOnly?: T;
+  areaType?: T;
+  nearby?: T;
   service?: T;
   headline?: T;
   lead?: T;
+  layout?:
+    | T
+    | {
+        prose?:
+          | T
+          | {
+              kicker?: T;
+              heading?: T;
+              text?: T;
+              badge?: T;
+              tone?: T;
+              deOnly?: T;
+              id?: T;
+              blockName?: T;
+            };
+        points?:
+          | T
+          | {
+              style?: T;
+              kicker?: T;
+              heading?: T;
+              intro?: T;
+              items?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              outro?: T;
+              link?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              tone?: T;
+              deOnly?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pricing?:
+          | T
+          | {
+              kicker?: T;
+              heading?: T;
+              intro?: T;
+              offers?:
+                | T
+                | {
+                    display?: T;
+                    name?: T;
+                    price?: T;
+                    priceIsFrom?: T;
+                    unit?: T;
+                    note?: T;
+                    text?: T;
+                    schemaSkip?: T;
+                    items?:
+                      | T
+                      | {
+                          item?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              footnote?: T;
+              primary?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              secondary?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              deOnly?: T;
+              id?: T;
+              blockName?: T;
+            };
+        offer?:
+          | T
+          | {
+              style?: T;
+              kicker?: T;
+              heading?: T;
+              text?: T;
+              items?:
+                | T
+                | {
+                    item?: T;
+                    id?: T;
+                  };
+              price?: T;
+              priceIsFrom?: T;
+              unit?: T;
+              link?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        faq?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        cta?:
+          | T
+          | {
+              heading?: T;
+              text?: T;
+              button?:
+                | T
+                | {
+                    label?: T;
+                    href?: T;
+                  };
+              portrait?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
   introHeading?: T;
   intro?: T;
   localReference?:

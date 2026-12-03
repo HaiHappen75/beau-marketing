@@ -5,7 +5,8 @@ import { formatPackagePrice, serviceTeaserPrice } from '@/lib/price'
 // The three packages that build on each other (Repositionierung, section 3):
 // Auftritt → Betrieb → Sichtbarkeit. Their prices always come from the services.
 export const PACKAGE_DEFS = [
-  { key: 'appearance', slugs: ['websites', 'shopify-shops'] },
+  // Without Shopify-Shops since 03.12.2026 (Shopify belongs to the GbR now).
+  { key: 'appearance', slugs: ['websites'] },
   { key: 'operation', slugs: ['betreuung-pflege'] },
   { key: 'visibility', slugs: ['lokale-sichtbarkeit'] },
 ] as const

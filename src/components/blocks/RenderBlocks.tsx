@@ -58,6 +58,7 @@ export function RenderBlocks({ blocks, ctx }: { blocks: LayoutBlock[] | null | u
                 key={key}
                 heading={block.heading}
                 items={(block.items ?? []).map((it) => ({ question: it.question, answer: it.answer }))}
+                linkLocale={ctx.linkLocale}
               />
             )
           case 'textImage':
@@ -75,7 +76,7 @@ export function RenderBlocks({ blocks, ctx }: { blocks: LayoutBlock[] | null | u
           case 'tiles':
             return <TilesBlock key={key} block={block} ctx={ctx} />
           case 'prose':
-            return <ProseBlock key={key} block={block} />
+            return <ProseBlock key={key} block={block} ctx={ctx} />
           case 'points':
             return <PointsBlock key={key} block={block} ctx={ctx} />
           case 'pricing':

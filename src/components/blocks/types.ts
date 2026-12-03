@@ -17,4 +17,9 @@ export type BlockContext = {
   preselectTopic?: string | null
   /** Breadcrumb trail of the page; the hero block renders it above the heading. */
   breadcrumb?: Crumb[]
+  /**
+   * Language of internal links when it differs from the URL: a German fallback
+   * page under /da or /en (Flensburg) links the German pages, which exist.
+   */
+  linkLocale?: Locale
 }

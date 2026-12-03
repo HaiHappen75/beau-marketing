@@ -293,14 +293,30 @@
     "en": "Agency"
    },
    "layout.0.heading": {
-    "de": "Sechs Leistungen. *Drei Pakete.*",
-    "da": "Seks ydelser. *Tre pakker.*",
-    "en": "Six services. *Three packages.*"
+    "de": "Fünf Leistungen. *Drei Pakete.*",
+    "da": "Fem ydelser. *Tre pakker.*",
+    "en": "Five services. *Three packages.*",
+    "legacy": {
+     "da": [
+      "Seks ydelser. *Tre pakker.*"
+     ],
+     "en": [
+      "Six services. *Three packages.*"
+     ]
+    }
    },
    "layout.0.text": {
-    "de": "Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck – für Betriebe in Schleswig-Holstein, Hamburg und Dänemark. Einzeln buchbar, zu festen Preisen.",
-    "da": "Hjemmesider, Shopify-shops, support, lokal synlighed, apps og tryk – til virksomheder i Slesvig-Holsten, Hamborg og Danmark. Kan bestilles enkeltvis, til faste priser.",
-    "en": "Websites, Shopify shops, support, local visibility, apps and print – for businesses in Schleswig-Holstein, Hamburg and Denmark. Bookable individually, at fixed prices."
+    "de": "Websites, Betreuung, lokale Sichtbarkeit, Apps und Druck – für Betriebe in Schleswig-Holstein, Hamburg und Dänemark. Einzeln buchbar, zu festen Preisen.",
+    "da": "Hjemmesider, support, lokal synlighed, apps og tryk – til virksomheder i Slesvig-Holsten, Hamborg og Danmark. Kan bestilles enkeltvis, til faste priser.",
+    "en": "Websites, support, local visibility, apps and print – for businesses in Schleswig-Holstein, Hamburg and Denmark. Bookable individually, at fixed prices.",
+    "legacy": {
+     "da": [
+      "Hjemmesider, Shopify-shops, support, lokal synlighed, apps og tryk – til virksomheder i Slesvig-Holsten, Hamborg og Danmark. Kan bestilles enkeltvis, til faste priser."
+     ],
+     "en": [
+      "Websites, Shopify shops, support, local visibility, apps and print – for businesses in Schleswig-Holstein, Hamburg and Denmark. Bookable individually, at fixed prices."
+     ]
+    }
    },
    "layout.0.primary.label": {
     "de": "Projekt anfragen",
@@ -313,9 +329,17 @@
     "en": "All prices"
    },
    "layout.1.kicker": {
-    "de": "Sechs Leistungen",
-    "da": "Seks ydelser",
-    "en": "Six services"
+    "de": "Fünf Leistungen",
+    "da": "Fem ydelser",
+    "en": "Five services",
+    "legacy": {
+     "da": [
+      "Seks ydelser"
+     ],
+     "en": [
+      "Six services"
+     ]
+    }
    },
    "layout.1.heading": {
     "de": "Alles, was ein Betrieb online braucht. Und ein bisschen offline.",
@@ -358,14 +382,30 @@
     "en": "Request a project"
    },
    "meta.title": {
-    "de": "Agentur für Websites, Shopify-Shops und lokale Sichtbarkeit",
-    "da": "Bureau for hjemmesider, Shopify-shops og lokal synlighed",
-    "en": "Agency for websites, Shopify shops and local visibility"
+    "de": "Agentur für Websites und lokale Sichtbarkeit",
+    "da": "Bureau for hjemmesider og lokal synlighed",
+    "en": "Agency for websites and local visibility",
+    "legacy": {
+     "da": [
+      "Bureau for hjemmesider, Shopify-shops og lokal synlighed"
+     ],
+     "en": [
+      "Agency for websites, Shopify shops and local visibility"
+     ]
+    }
    },
    "meta.description": {
-    "de": "Sechs Leistungen, drei Pakete, feste Preise: Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck für Betriebe im Norden.",
-    "da": "Seks ydelser, tre pakker, faste priser: hjemmesider, Shopify-shops, support, lokal synlighed, apps og tryk til virksomheder i Nordtyskland.",
-    "en": "Six services, three packages, fixed prices: websites, Shopify shops, support, local visibility, apps and print for businesses in northern Germany."
+    "de": "Fünf Leistungen, drei Pakete, feste Preise: Websites, Betreuung, lokale Sichtbarkeit, Apps und Druck für Betriebe im Norden.",
+    "da": "Fem ydelser, tre pakker, faste priser: hjemmesider, support, lokal synlighed, apps og tryk til virksomheder i Nordtyskland.",
+    "en": "Five services, three packages, fixed prices: websites, support, local visibility, apps and print for businesses in northern Germany.",
+    "legacy": {
+     "da": [
+      "Seks ydelser, tre pakker, faste priser: hjemmesider, Shopify-shops, support, lokal synlighed, apps og tryk til virksomheder i Nordtyskland."
+     ],
+     "en": [
+      "Six services, three packages, fixed prices: websites, Shopify shops, support, local visibility, apps and print for businesses in northern Germany."
+     ]
+    }
    }
   }
  },
@@ -396,7 +436,7 @@
     "en": "Websites, shops and visibility for businesses *in the north.*"
    },
    "layout.@hero.text": {
-    "de": "Wir bauen Websites und Shopify-Shops für Handwerk, Handel und Gastro in Schleswig-Holstein, Hamburg und Dänemark – und halten sie danach am Laufen.",
+    "de": "Wir bauen Websites, machen dich bei Google sichtbar und gestalten deine Werbung – für Handwerk, Handel und Gastgeber in Schleswig-Holstein, Hamburg und Dänemark.",
     "da": "Vi bygger hjemmesider og Shopify-shops til håndværk, handel og restauration i Slesvig-Holsten, Hamborg og Danmark – og holder dem kørende bagefter.",
     "en": "We build websites and Shopify shops for trades, retail and hospitality in Schleswig-Holstein, Hamburg and Denmark – and keep them running afterwards."
    },
@@ -426,9 +466,17 @@
     "en": "First your presence. Then *operations* run. Then you get found."
    },
    "layout.@serviceTiles.kicker": {
-    "de": "Sechs Leistungen",
-    "da": "Seks ydelser",
-    "en": "Six services"
+    "de": "Fünf Leistungen",
+    "da": "Fem ydelser",
+    "en": "Five services",
+    "legacy": {
+     "da": [
+      "Seks ydelser"
+     ],
+     "en": [
+      "Six services"
+     ]
+    }
    },
    "layout.@serviceTiles.heading": {
     "de": "Alles, was ein Betrieb online braucht. Und ein bisschen offline.",
@@ -506,7 +554,7 @@
     "en": "Request a project"
    },
    "meta.title": {
-    "de": "Webdesign & Shopify in Schleswig-Holstein | beau marketing",
+    "de": "Webdesign & Werbeagentur in Schleswig-Holstein | beau marketing",
     "da": "Webdesign og Shopify i Slesvig-Holsten | beau marketing",
     "en": "Web design & Shopify in Schleswig-Holstein | beau marketing",
     "legacy": {
@@ -519,7 +567,7 @@
     }
    },
    "meta.description": {
-    "de": "Websites, Shopify-Shops und lokale Sichtbarkeit für Betriebe in Schleswig-Holstein, Hamburg und Dänemark – transparente Preise, Betreuung aus Satrup in Angeln.",
+    "de": "Websites, lokale Sichtbarkeit, Google-Anzeigen und Werbemittel für Betriebe in Schleswig-Holstein – spezialisiert auf Gastgeber. Aus Satrup bei Flensburg.",
     "da": "Hjemmesider, Shopify-shops og lokal synlighed for virksomheder i Slesvig-Holsten, Hamborg og Danmark – gennemsigtige priser, support fra Satrup i Angel.",
     "en": "Websites, Shopify shops and local visibility for businesses in Schleswig-Holstein, Hamburg and Denmark – transparent prices, support from Satrup in Angeln.",
     "legacy": {

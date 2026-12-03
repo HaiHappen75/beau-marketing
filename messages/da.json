@@ -54,7 +54,7 @@
     "packages": {
       "appearance": {
         "title": "Tilstedeværelse",
-        "sub": "Hjemmeside eller Shopify-shop",
+        "sub": "Hjemmeside",
         "items": [
           "Hjemmeside eller shop, færdig opsat",
           "Struktur og tekster – sammen med dig",
@@ -274,6 +274,11 @@
     "distance": "{origin} → {place}: {distance}.",
     "surroundings": "Vi kommer også til omegnen.",
     "faqHeading": "Spørgsmål fra {place}",
-    "contactHeading": "Moin {place}. Bare ring."
+    "contactHeading": "Moin {place}. Bare ring.",
+    "servicesNav": "Ydelser i {place}",
+    "inPlace": "i {place}",
+    "nearbyHeading": "Også i nærheden",
+    "nearbyLink": "{service} i {place}",
+    "serviceRegions": "For virksomheder i {places}:"
   }
 }

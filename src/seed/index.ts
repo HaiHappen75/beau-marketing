@@ -10,6 +10,7 @@ import {
   NAV_FOOTER_LEGAL,
   NAV_HEADER,
   RELEASE,
+  RETIRED_SERVICES,
   SEED_MEDIA,
   SERVICES,
   SITE_SETTINGS,
@@ -26,16 +27,22 @@ import {
   fillRowsByKey,
   insertBlocks,
   mergePlans,
+  newSummary,
+  replaceBlocks,
+  sameBlockContent,
   upsertDoc,
 } from './fill'
 import type { Plan } from './fill'
 import {
   isLegacyUrl,
+  LEGACY_AREA_SERVED,
   LEGACY_BRAND_DESCRIPTIONS,
   LEGACY_BRAND_NAMES,
   LEGACY_BRAND_ORDER,
   LEGACY_BLOCK_HEADINGS,
+  LEGACY_BLOCK_KICKERS,
   LEGACY_BLOCK_TEXTS,
+  LEGACY_FLENSBURG,
   LEGACY_BRAND_TAGLINES,
   LEGACY_BRAND_TAGLINES_REDESIGN,
   LEGACY_CASE_CHIPS,
@@ -51,6 +58,7 @@ import {
 import { isRichText, nodeText, rt } from './richtext'
 import { PAGES, SERVICE_CONTENT, SERVICE_HIGHLIGHTS, type BlockSeed, type PageSeed } from './content'
 import { LOCATIONS } from './locations'
+import { REGION_PAGES, REGIONS, type RegionSeed } from './regions'
 import { fillTranslations } from './translations'
 import { isInsertedBlock, type SeedLocale, type SeedSummary } from './types'
 
@@ -77,25 +85,42 @@ const mediaKeysOf = (value: unknown): SeedMediaKey[] => {
   return []
 }
 
-/** Replaces every image reference by its media id and drops the seed-only `_insert`. */
-const withMediaIds = (value: unknown, ids: Partial<Record<SeedMediaKey, number>>): unknown => {
+/** Replaces every image reference by its media id and drops the seed-only `_insert` and `_replaces`. */
+const withMediaIds = (value: unknown, ids: Partial<Record<SeedMediaKey, number>>, lenient = false): unknown => {
   if (isMediaRef(value)) {
     const id = ids[value.$media]
-    if (!id) throw new Error(`Seed: Bild „${value.$media}“ wird gebraucht, wurde aber nicht angelegt.`)
-    return id
+    if (id) return id
+    // Replaced blocks keep the images of their existing rows — those need no upload.
+    if (lenient) return null
+    throw new Error(`Seed: Bild „${value.$media}“ wird gebraucht, wurde aber nicht angelegt.`)
   }
   // Rich text is finished data — nothing to resolve inside.
   if (isRichText(value)) return value
-  if (Array.isArray(value)) return value.map((v) => withMediaIds(v, ids))
+  if (Array.isArray(value)) return value.map((v) => withMediaIds(v, ids, lenient))
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([k]) => k !== '_insert')
-        .map(([k, v]) => [k, withMediaIds(v, ids)]),
+        .filter(([k]) => k !== '_insert' && k !== '_replaces')
+        .map(([k, v]) => [k, withMediaIds(v, ids, lenient)]),
     )
   }
   return value
 }
+
+/**
+ * Images a replaced block needs uploaded: only those of list rows the page does
+ * not have yet (e.g. the third hub tile). Existing rows keep their images, so a
+ * placeholder replaced in the admin is not uploaded again.
+ */
+const replaceMediaKeys = (b: BlockSeed, row: Obj): SeedMediaKey[] =>
+  Object.entries(b).flatMap(([k, v]) => {
+    if (k === '_replaces' || k === '_insert') return []
+    if (Array.isArray(v)) {
+      const have = Array.isArray(row[k]) ? (row[k] as unknown[]).length : 0
+      return v.slice(have).flatMap(mediaKeysOf)
+    }
+    return mediaKeysOf(v)
+  })
 
 /**
  * Guards for the page seeds, checked before anything is written:
@@ -113,8 +138,17 @@ function assertPageSeeds() {
     for (const type of new Set([
       ...Object.keys(LEGACY_BLOCK_HEADINGS[page.slug] ?? {}),
       ...Object.keys(LEGACY_BLOCK_TEXTS[page.slug] ?? {}),
+      ...Object.keys(LEGACY_BLOCK_KICKERS[page.slug] ?? {}),
     ])) {
       if (count(type) > 1) throw new Error(`Seed ${page.slug}: Altwert-Regel für „${type}“, der Blocktyp kommt aber ${count(type)}× vor.`)
+    }
+    for (const b of page.layout.filter((x) => x._replaces)) {
+      for (const old of b._replaces!) {
+        if (old.blockType !== b.blockType) throw new Error(`Seed ${page.slug}: „_replaces“ an „${b.blockType}“ nennt einen Block vom Typ „${old.blockType}“.`)
+        if (sameBlockContent(withMediaIds(b, new Proxy({}, { get: () => 1 })), old)) {
+          throw new Error(`Seed ${page.slug}: „_replaces“ an „${b.blockType}“ – alte und neue Fassung sind gleich.`)
+        }
+      }
     }
     const marked = page.layout.filter((b) => b._insert)
     if (marked.length === 0) continue
@@ -169,6 +203,137 @@ function brandCustom(slug: string, url: string | null) {
   }
 }
 
+/** Same list, same questions and answers (row ids and empty rows aside). */
+const sameRows = (have: unknown, want: unknown[] | undefined, pick: (r: Obj) => unknown) =>
+  JSON.stringify((Array.isArray(have) ? (have as Obj[]) : []).map(pick)) === JSON.stringify((want ?? []).map((w) => pick(w as Obj)))
+
+/**
+ * The Flensburg page still shows only seed text in its older template (fields of
+ * PR #11/#16, unchanged or empty)? Only then it gets its sections — they replace
+ * that template on the page, and a text written by hand would disappear behind them.
+ */
+function olderTemplateUntouched(doc: Obj): boolean {
+  const seed = LOCATIONS.find((l) => l.slug === 'flensburg')
+  if (!seed) return false
+  const same = (have: unknown, want: unknown) => isEmptyValue(have) || have === want
+  return (
+    same(doc.introHeading, seed.introHeading) &&
+    same(doc.intro, seed.intro) &&
+    same(doc.visitInfo, seed.visitInfo) &&
+    (isEmptyValue(doc.highlights) || sameRows(doc.highlights, seed.highlights?.map((item) => ({ item })), (r) => r.item)) &&
+    (isEmptyValue(doc.faq) || sameRows(doc.faq, seed.faq, (r) => [r.question, r.answer]))
+  )
+}
+
+const isEmptyValue = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
+
+/**
+ * Region pages (src/seed/regions.ts): first the web design pages (the regions),
+ * then their neighbours, then the service pages below them. Fill-only like the
+ * rest — an existing page only gets empty fields; Flensburg's title, H1 and lead
+ * of PR #16 count as legacy values (LEGACY_FLENSBURG).
+ */
+async function seedRegionPages(payload: Payload, summary: SeedSummary) {
+  const s = (summary.locations ??= newSummary())
+  const find = async (where: Record<string, unknown>) =>
+    (
+      await payload.find({
+        collection: 'locations',
+        where: where as never,
+        locale: 'de',
+        fallbackLocale: false,
+        depth: 0,
+        limit: 1,
+        draft: true,
+        pagination: false,
+      })
+    ).docs[0] as unknown as Obj | undefined
+
+  // The portrait of the closing band — only uploaded when a page gets its sections in this run.
+  let portraitId: number | undefined
+  const portrait = async () =>
+    (portraitId ??= await ensureMedia(
+      payload,
+      {
+        filename: 'stephan-beau.webp',
+        filePath: path.join(PUBLIC_DIR, ...SEED_MEDIA['stephan-beau.webp'].dir, 'stephan-beau.webp'),
+        alt: SEED_MEDIA['stephan-beau.webp'].alt,
+        credit: SEED_MEDIA['stephan-beau.webp'].credit,
+      },
+      summary,
+    ))
+  const layoutOf = async (page: RegionSeed) => withMediaIds(page.layout, { 'stephan-beau.webp': await portrait() }) as Obj[]
+
+  const regionIds: Partial<Record<keyof typeof REGIONS, number>> = {}
+  for (const page of REGION_PAGES) {
+    const region = REGIONS[page.region]
+    const isRegion = page.serviceType === 'webdesign'
+    const parentId = isRegion ? undefined : regionIds[page.region]
+    if (!isRegion && !parentId) {
+      s.skipped.push(`${page.key} (Region ${page.region} fehlt)`)
+      continue
+    }
+    const where = isRegion
+      ? { and: [{ slug: { equals: page.key } }, { serviceType: { equals: 'webdesign' } }] }
+      : { and: [{ parent: { equals: parentId } }, { serviceType: { equals: page.serviceType } }] }
+    const existing = await find(where)
+
+    // Sections only where the page has none yet; on Flensburg only while its
+    // older template is untouched (otherwise nothing changes — reported).
+    const writesLayout = !existing || isEmptyValue(existing.layout)
+    if (existing && writesLayout && page.key === 'flensburg' && !olderTemplateUntouched(existing)) {
+      s.skipped.push('flensburg (älterer Aufbau von Hand geändert – nicht umgestellt, Anleitung im PR)')
+      regionIds[page.region] = existing.id as number
+      continue
+    }
+
+    const doc = await upsertDoc(
+      payload,
+      'locations',
+      {
+        key: page.key,
+        where: where as never,
+        status: 'published',
+        data: {
+          de: {
+            title: page.title,
+            slug: page.key,
+            place: region.place,
+            ...(isRegion ? { region: region.region, areaType: region.areaType } : { parent: parentId }),
+            serviceType: page.serviceType,
+            // German only (R5). On an existing page (Flensburg: false since the start)
+            // a checkbox is never "empty" — this only applies to new pages.
+            germanOnly: true,
+            meta: page.meta,
+            headline: page.headline,
+            lead: page.lead,
+            ...(writesLayout ? { layout: await layoutOf(page) } : {}),
+          },
+        },
+        legacy: (field, value) =>
+          page.key === 'flensburg' &&
+          (field === 'title' || field === 'headline' || field === 'lead') &&
+          LEGACY_FLENSBURG[field].includes(value as string),
+      },
+      summary,
+    )
+    if (doc && isRegion) regionIds[page.region] = doc.id as number
+  }
+
+  // Neighbours ("Auch in der Nähe"): only while the list is empty — the admin may extend it.
+  for (const [slug, region] of Object.entries(REGIONS) as [keyof typeof REGIONS, (typeof REGIONS)[keyof typeof REGIONS]][]) {
+    const id = regionIds[slug]
+    const nearby = region.nearby.map((n) => regionIds[n]).filter((x): x is number => Boolean(x))
+    if (!id || nearby.length === 0) continue
+    await upsertDoc(
+      payload,
+      'locations',
+      { key: `${slug} (Auch in der Nähe)`, where: { id: { equals: id } }, createIfMissing: false, data: { de: { nearby } } },
+      summary,
+    )
+  }
+}
+
 export async function runSeed(payload: Payload): Promise<SeedSummary> {
   const summary: SeedSummary = {}
 
@@ -208,7 +373,7 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
       {
         key: s.slug,
         where: { slug: { equals: s.slug } },
-        status: 'published',
+        status: RETIRED_SERVICES.includes(s.slug) ? 'draft' : 'published',
         data: {
           de: {
             title: s.title,
@@ -297,6 +462,30 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
       summary,
     )
     if (doc) serviceIds[s.slug] = doc.id as number
+  }
+
+  // ── Retired services (03.12.2026): unpublished, never deleted ─────────────────
+  // Shopify-Shops belongs to the Beau·Vollertsen GbR since 01.12.2026. A deleted
+  // service would come back with the next run (rule 1), so it stays as a draft —
+  // menu, footer, tiles, price table, contact form, sitemap and JSON-LD only read
+  // published services. Reported like a legacy value. Note: published again by
+  // hand, the next run takes it offline again — remove it from RETIRED_SERVICES first.
+  for (const slug of RETIRED_SERVICES) {
+    const { docs } = await payload.find({
+      collection: 'services',
+      where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] },
+      depth: 0,
+      limit: 1,
+      pagination: false,
+    })
+    if (!docs[0]) continue
+    await payload.update({ collection: 'services', id: docs[0].id, depth: 0, data: { _status: 'draft' } })
+    ;(summary.services ??= newSummary()).legacyReplaced.push({
+      doc: slug,
+      field: 'Status (Leistung zurückgezogen)',
+      from: 'veröffentlicht',
+      to: 'Entwurf',
+    })
   }
 
   // ── Guide taxonomy ───────────────────────────────────────────────────────────
@@ -447,6 +636,9 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
     )
   }
 
+  // ── Region pages, wave 1 (03.12.2026): Flensburg and Angeln, four pages each ──
+  await seedRegionPages(payload, summary)
+
   // ── Engagements (photos stay empty until real ones exist) ────────────────────
   for (const e of ENGAGEMENTS) {
     await upsertDoc(
@@ -467,7 +659,12 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
     {
       slug: 'site-settings',
       data: { de: SITE_SETTINGS },
-      legacy: (field, value) => field === 'siteName' && LEGACY_SITE_NAME.includes(value as string),
+      legacy: (field, value) =>
+        (field === 'siteName' && LEGACY_SITE_NAME.includes(value as string)) ||
+        // The areas as the earlier seed wrote them (all rows, same order) → + Kreis Schleswig-Flensburg.
+        (field === 'company.areaServed' &&
+          Array.isArray(value) &&
+          LEGACY_AREA_SERVED.some((old) => JSON.stringify((value as Obj[]).map((r) => r.name)) === JSON.stringify(old))),
     },
     summary,
   )
@@ -549,14 +746,24 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
   const dueBlocks = (page: PageSeed): BlockSeed[] => {
     if (writesAll(page)) return page.layout
     const have = haveLayout.get(page.slug)!
-    return page.layout.filter((b) => b._insert && !have.some((row) => row.blockType === b.blockType))
+    return page.layout.filter(
+      (b) =>
+        (b._insert && !have.some((row) => row.blockType === b.blockType)) ||
+        (b._replaces && have.some((row) => b._replaces!.some((old) => sameBlockContent(row, old)))),
+    )
   }
 
   // Images only for blocks written in this run. Once a page stands, its images
   // belong to the admin: a placeholder that was replaced or deleted there must
   // not come back with the next run.
   const seedMedia: Partial<Record<SeedMediaKey, number>> = {}
-  for (const key of new Set(PAGES.flatMap((page) => dueBlocks(page).flatMap(mediaKeysOf)))) {
+  const neededMedia = (page: PageSeed): SeedMediaKey[] =>
+    dueBlocks(page).flatMap((b) => {
+      if (writesAll(page) || !b._replaces) return mediaKeysOf(b)
+      const row = haveLayout.get(page.slug)!.find((r) => b._replaces!.some((old) => sameBlockContent(r, old)))
+      return row ? replaceMediaKeys(b, row) : []
+    })
+  for (const key of new Set(PAGES.flatMap(neededMedia))) {
     const m = SEED_MEDIA[key]
     seedMedia[key] = await ensureMedia(
       payload,
@@ -566,7 +773,7 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
   }
 
   /** Seed block → Payload data: service slugs and image names become ids, plain paragraphs rich text. */
-  const toBlock = (b: BlockSeed): Obj => {
+  const toBlock = (b: BlockSeed, lenient = false): Obj => {
     let block: Obj = b
     if (b.blockType === 'hero' && b.checks) {
       block = {
@@ -577,7 +784,7 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
       }
     }
     if (b.blockType === 'textImage') block = { ...b, body: rt(b.body) }
-    return withMediaIds(block, seedMedia) as Obj
+    return withMediaIds(block, seedMedia, lenient) as Obj
   }
 
   const pageIds: Record<string, number> = {}
@@ -592,22 +799,24 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
         status: 'published',
         data: {
           // The layout only where it is written as a whole; an existing one is never compared.
-          de: { title: page.title, slug: page.slug, meta: page.meta, ...(writesAll(page) ? { layout: page.layout.map(toBlock) } : {}) },
+          de: { title: page.title, slug: page.slug, meta: page.meta, ...(writesAll(page) ? { layout: page.layout.map((b) => toBlock(b)) } : {}) },
         },
         legacy: (field, value, locale) => locale === 'de' && (LEGACY_PAGE_META[page.slug]?.[field] ?? []).includes(value as string),
         custom: (current, locale) => {
           if (locale !== 'de') return emptyPlan()
-          // 1. Reworded block headings and texts of existing pages (matched by block type).
+          // 1. Reworded block headings, kickers and texts of existing pages (matched by block type).
           const legacyHeadings = LEGACY_BLOCK_HEADINGS[page.slug] ?? {}
           const legacyTexts = LEGACY_BLOCK_TEXTS[page.slug] ?? {}
+          const legacyKickers = LEGACY_BLOCK_KICKERS[page.slug] ?? {}
           const desired = page.layout
-            .filter((b) => b.blockType in legacyHeadings || b.blockType in legacyTexts)
+            .filter((b) => b.blockType in legacyHeadings || b.blockType in legacyTexts || b.blockType in legacyKickers)
             .map((b) => {
-              const block = b as { blockType: string; heading?: string; text?: string }
+              const block = b as { blockType: string; heading?: string; text?: string; kicker?: string }
               return {
                 blockType: block.blockType,
                 ...(block.blockType in legacyHeadings ? { heading: block.heading } : {}),
                 ...(block.blockType in legacyTexts ? { text: block.text } : {}),
+                ...(block.blockType in legacyKickers ? { kicker: block.kicker } : {}),
               }
             })
           const isLegacy = (field: string, value: unknown, legacy: Record<string, string[]>, suffix: string) =>
@@ -621,24 +830,36 @@ export async function runSeed(payload: Payload): Promise<SeedSummary> {
                   'layout',
                   'blockType',
                   locale,
-                  (field, value) => isLegacy(field, value, legacyHeadings, '.heading') || isLegacy(field, value, legacyTexts, '.text'),
+                  (field, value) =>
+                    isLegacy(field, value, legacyHeadings, '.heading') ||
+                    isLegacy(field, value, legacyTexts, '.text') ||
+                    isLegacy(field, value, legacyKickers, '.kicker'),
                 )
-          // 2. New blocks for an existing page (fill.ts, rule 4) — on top of the rows
-          //    from step 1, so both changes travel in ONE layout patch (mergePlans
-          //    would drop one of two patches of the same field).
+          // 2. Whole blocks still holding an earlier seed version (fill.ts, rule 5).
+          const replaced = writesAll(page)
+            ? emptyPlan()
+            : replaceBlocks(
+                reworded.patch.layout ?? current.layout,
+                due
+                  .filter((b) => b._replaces)
+                  .map((b) => ({ block: toBlock(b, true), replaces: b._replaces as unknown as Obj[] })),
+              )
+          // 3. New blocks for an existing page (fill.ts, rule 4) — on top of the rows
+          //    from steps 1 and 2, so all changes travel in ONE layout patch
+          //    (mergePlans would drop one of two patches of the same field).
           const inserted = writesAll(page)
             ? emptyPlan()
             : insertBlocks(
-                reworded.patch.layout ?? current.layout,
-                due.map((b) => ({ block: toBlock(b), at: b._insert ?? [] })),
+                replaced.patch.layout ?? reworded.patch.layout ?? current.layout,
+                due.filter((b) => b._insert).map((b) => ({ block: toBlock(b), at: b._insert ?? [] })),
                 'layout',
                 // With unpublished changes the update only reaches the draft, not the live page.
                 current._status === 'draft' ? ', nur im Entwurf – Seite hat unveröffentlichte Änderungen' : '',
               )
           return {
-            patch: { ...reworded.patch, ...inserted.patch },
+            patch: { ...reworded.patch, ...replaced.patch, ...inserted.patch },
             filled: [...reworded.filled, ...inserted.filled],
-            legacy: reworded.legacy,
+            legacy: [...reworded.legacy, ...replaced.legacy],
           }
         },
       },
@@ -681,6 +902,9 @@ export function formatSummary(summary: SeedSummary): string {
       (k) => k.includes('deutscher Text geändert') || k.includes('Dokument fehlt') || k.includes('Block fehlt'),
     )) {
       lines.push(`  ↳ nicht übersetzt: ${x}`)
+    }
+    for (const x of s.skipped.filter((k) => k.includes('nicht umgestellt') || k.includes('(Region '))) {
+      lines.push(`  ↳ nicht geändert: ${x}`)
     }
     for (const x of s.filledFields.filter(isInsertedBlock)) {
       lines.push(`  ↳ Block eingefügt: ${x}`)

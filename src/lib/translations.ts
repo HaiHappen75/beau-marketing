@@ -15,7 +15,8 @@ export const TRANSLATION_MARKER = {
   pages: 'title',
   services: 'promise',
   cases: 'summary',
-  locations: 'intro',
+  // Since 03.12.2026 the title: pages with sections have no `intro` (older template).
+  locations: 'title',
   posts: 'title',
 } as const satisfies Partial<Record<CollectionSlug, string>>
 

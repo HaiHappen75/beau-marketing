@@ -1,3 +1,4 @@
+import type { BlockData } from './content'
 import type { SeedLocale } from './types'
 
 // Values written by the seed of the first site version (June–August 2026).
@@ -152,9 +153,19 @@ export const LEGACY_SERVICE_TEXTS: Record<string, { field: string; values: (stri
   ],
 }
 
-/** Block headings of the Paket-2 page seed that were reworded (page slug → block type). */
+/**
+ * Block headings of the Paket-2 page seed that were reworded (page slug → block type).
+ * Agentur, 03.12.2026: five services — Shopify-Shops left the GmbH.
+ */
 export const LEGACY_BLOCK_HEADINGS: Record<string, Record<string, string[]>> = {
   start: { caseTeaser: ['Echte Betriebe, echte Seiten.'] },
+  agentur: { hero: ['Sechs Leistungen. *Drei Pakete.*'] },
+}
+
+/** Block kickers that were reworded (page slug → block type). 03.12.2026: five services. */
+export const LEGACY_BLOCK_KICKERS: Record<string, Record<string, string[]>> = {
+  start: { serviceTiles: ['Sechs Leistungen'] },
+  agentur: { serviceTiles: ['Sechs Leistungen'] },
 }
 
 /**
@@ -166,8 +177,96 @@ export const LEGACY_BLOCK_TEXTS: Record<string, Record<string, string[]>> = {
     engagementBand: [
       'Wenn der Sportverein Trikots braucht oder die Erstklässler Warnwesten, machen wir das. Ohne großes Tamtam – hier nur, damit du weißt, wer wir sind.',
     ],
+    // 03.12.2026 (Teil F): Shopify belongs to the GbR now — hero and SEO text of PR #11/#20.
+    hero: [
+      'Wir bauen Websites und Shopify-Shops für Handwerk, Handel und Gastro in Schleswig-Holstein, Hamburg und Dänemark – und halten sie danach am Laufen.',
+    ],
+    prose: [
+      [
+        'beau marketing ist eine Agentur für Webdesign, Shopify-Shops und Software aus Satrup in Angeln, zwischen Flensburg und Schleswig. Seit 2016 bauen wir Websites und Onlineshops – zuerst für den eigenen Shop, heute für Betriebe in ganz Schleswig-Holstein: Handwerk, Gastronomie, Vermieter, Vereine und Immobilienmakler. Was wir anbieten, benutzen wir selbst: Unsere eigenen Marken laufen auf derselben Technik, mit derselben Betreuung, die auch unsere Kunden bekommen.',
+        'Du bekommst bei uns keine Baukasten-Seite und keinen Freelancer, der nach dem Launch verschwindet. Wir übernehmen Hosting, Backups, Updates und halten Impressum und Datenschutzerklärung automatisch aktuell. Wer einen Onlineshop braucht, bekommt ihn als Shopify-Partner-Agentur aus einer Hand – vom Aufbau bis zur laufenden Pflege. Und wer eine App oder ein eigenes Werkzeug für seinen Betrieb braucht, bekommt es von uns entwickelt statt zusammengeklickt.',
+        'Unsere Spezialisierung sind Gastgeber im Norden: Restaurants, Wirtshäuser, Landgasthöfe und Ferienvermieter zwischen Nordsee, Schlei und Flensburger Förde. Für sie haben wir ein eigenes Paket aus Website, digitaler Speisekarte, Online-Reservierung und Veranstaltungen entwickelt – mehr dazu auf der Seite für Gastgeber. Du sitzt in Flensburg, Kiel oder Lübeck? Wir kommen vorbei: [Webdesign Flensburg](/region/flensburg).',
+      ].join('\n\n'),
+    ],
+  },
+  agentur: {
+    hero: [
+      'Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck – für Betriebe in Schleswig-Holstein, Hamburg und Dänemark. Einzeln buchbar, zu festen Preisen.',
+    ],
   },
 }
+
+/**
+ * Blocks of the hub as the seed of PR #20 wrote them (03.12.2026, Teil E). The hub
+ * has two tiles blocks, so the rules by block type above cannot tell them apart —
+ * these whole blocks are matched by content instead (BlockSeed._replaces). Images
+ * do not count for the match (they may have been replaced in the admin) and are
+ * kept from the page.
+ */
+export const LEGACY_HUB_BLOCKS = {
+  offers: {
+    blockType: 'tiles',
+    style: 'cards',
+    tone: 'white',
+    deOnly: false,
+    heading: 'Zwei Angebote, ein Prinzip',
+    items: [
+      {
+        title: 'Gastronomie',
+        text: 'Website im eigenen Design, digitale Speisekarte mit QR-Code am Tisch, Online-Reservierung, Veranstaltungen mit Anmeldung. Dein Team pflegt Karte und Termine selbst – in Sekunden, nicht in Tagen.',
+        link: { label: 'Mehr für Restaurants', href: '/gastgeber/gastronomie' },
+      },
+      {
+        title: 'Ferienwohnung & Ferienhaus',
+        text: 'Eigene Website statt nur Portal: Belegungskalender mit Portal-Abgleich, Buchungsanfrage, Rechtstexte, Google-Profil – zum Festpreis, fertig in vier Wochen.',
+        link: { label: 'Mehr für Vermieter', href: '/gastgeber/ferienwohnung' },
+      },
+    ],
+  },
+  aroundTheTable: {
+    blockType: 'offer',
+    style: 'columns',
+    heading: 'Rund um den Tisch',
+    text: 'Manchmal fängt es klein an: neue Untersetzer, ein Tischaufsteller mit QR-Code, eine frisch gesetzte Speisekarte zum Drucken. Auch das machen wir – und wer möchte, bekommt später die ganze Technik dazu.',
+    items: [
+      'Tischaufsteller mit QR-Code aus Holz, aus unserer eigenen Werkstatt – zweiseitig, zum Beispiel Speisekarte und Bewertung',
+      'Gedruckte Speisekarte, gesetzt aus derselben Datenbank wie die digitale – eine Änderung, beide Karten aktuell',
+      'Tischsets und Untersetzer mit deinem Design',
+      'Beschilderung und Gravuren für Tresen, Eingang und Außenbereich',
+      'Flyer und Aushänge für Veranstaltungen',
+    ].map((item) => ({ item })),
+    link: { label: 'Anfragen', href: '/kontakt?anliegen=rund-um-den-tisch' },
+  },
+  otherTrades: {
+    blockType: 'tiles',
+    style: 'cards',
+    tone: 'white',
+    deOnly: false,
+    items: [
+      {
+        title: 'Du bist Immobilienmakler oder Eventanbieter?',
+        text: 'Dann sprich uns an – für beide Bereiche entsteht gerade eine eigene Variante. Bis dahin: [Websites](/agentur/websites) und [Betreuung & Pflege](/agentur/betreuung-pflege).',
+      },
+    ],
+  },
+} satisfies Record<string, BlockData>
+
+/**
+ * The Flensburg landing page as the seed of PR #11/#16 wrote it (src/seed/locations.ts
+ * at that time). 03.12.2026, Regionsseiten Welle 1: title, H1 and lead are replaced
+ * while they hold exactly these values; the page gets its sections only while the
+ * texts of the older template are still these (nobody edited the page by hand).
+ */
+export const LEGACY_FLENSBURG = {
+  title: ['Werbeagentur & Webdesign Flensburg'],
+  headline: ['Werbeagentur & Webdesign für *Flensburg.*'],
+  lead: [
+    'Wir sitzen in Satrup, gut 20 km vor der Stadt. Websites, Shops und Google-Profile für Betriebe zwischen Förde, Angeln und der Grenze.',
+  ],
+}
+
+/** Areas of the agency (site-settings) before Angeln was added (03.12.2026, Teil D). */
+export const LEGACY_AREA_SERVED: string[][] = [['Schleswig-Holstein', 'Hamburg', 'Dänemark']]
 
 /** Case chips replaced later (Hüpfburgen OWL: online booking is not released). */
 export const LEGACY_CASE_CHIPS: Record<string, Record<string, string>> = {
@@ -180,14 +279,30 @@ export const LEGACY_CASE_CHIPS: Record<string, Record<string, string>> = {
  */
 export const LEGACY_PAGE_META: Record<string, Record<string, string[]>> = {
   start: {
-    'meta.title': ['Beau Marketing – Websites, Shops und Sichtbarkeit für Betriebe im Norden', 'Webdesign & Shops in Schleswig-Holstein – Beau Marketing'],
+    'meta.title': [
+      'Beau Marketing – Websites, Shops und Sichtbarkeit für Betriebe im Norden',
+      'Webdesign & Shops in Schleswig-Holstein – Beau Marketing',
+      // 03.12.2026 (Teil F): Shopify belongs to the GbR now.
+      'Webdesign & Shopify in Schleswig-Holstein | beau marketing',
+    ],
     'meta.description': [
       'Wir bauen Websites und Shopify-Shops für Handwerk, Handel und Gastro in Schleswig-Holstein, Hamburg und Dänemark – und halten sie danach am Laufen.',
       'Websites, Shopify-Shops und lokale Sichtbarkeit für Betriebe in Schleswig-Holstein, Hamburg und Dänemark – feste Preise, Betreuung aus Satrup in Angeln.',
+      'Websites, Shopify-Shops und lokale Sichtbarkeit für Betriebe in Schleswig-Holstein, Hamburg und Dänemark – transparente Preise, Betreuung aus Satrup in Angeln.',
+    ],
+  },
+  agentur: {
+    'meta.title': ['Agentur für Websites, Shopify-Shops und lokale Sichtbarkeit'],
+    'meta.description': [
+      'Sechs Leistungen, drei Pakete, feste Preise: Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck für Betriebe im Norden.',
     ],
   },
   'website-ferienwohnung': {
     'meta.title': ['Website für Ferienwohnung und Ferienhaus – Festpreis 2.900 € | Beau Marketing'],
+  },
+  // 03.12.2026: the hub names the rental page too (Teil E).
+  gastgeber: {
+    'meta.title': ['Gastgeber im Norden – Gastronomie & Vermieter'],
   },
 }
 

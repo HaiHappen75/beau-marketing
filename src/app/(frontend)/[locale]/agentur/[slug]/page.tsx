@@ -25,9 +25,11 @@ import {
   getCasesForService,
   getOfferPageLinks,
   getPostsByIds,
+  getRegionLinks,
   getServiceBySlug,
   idOf,
 } from '@/lib/queries/content'
+import { SERVICE_PAGE_REGION_LINKS } from '@/lib/regionServices'
 import { SITE_URL, canonicalUrl, localeAlternates } from '@/lib/seo'
 import { findRedirect } from '@/lib/redirects'
 import { translatedLocales } from '@/lib/translations'
@@ -127,6 +129,15 @@ export default async function ServicePage(props: { params: Promise<{ locale: str
   const postIds = (service.posts ?? []).map(idOf).filter((id): id is number => id !== null)
   const posts = await getPostsByIds(postIds, loc)
 
+  // Region pages of this service ("Für Betriebe in Flensburg und Angeln: Webdesign
+  // Flensburg · Webdesign Angeln") — German only, like the region pages; a new
+  // region shows up here by itself.
+  const regionKind = service.slug ? SERVICE_PAGE_REGION_LINKS[service.slug] : undefined
+  const regionLinks = regionKind && loc === 'de' ? await getRegionLinks(regionKind.service) : []
+  const regionLinkLabel = regionKind?.label ?? ''
+  const tr = await getTranslations({ locale, namespace: 'Region' })
+  const placeList = (places: string[]) => new Intl.ListFormat('de', { style: 'long', type: 'conjunction' }).format(places)
+
   const c = ctx.settings.company ?? {}
   const phoneHref = telHref(c.phone)
   const requestHref = `/kontakt?leistung=${service.slug}`
@@ -200,6 +211,19 @@ export default async function ServicePage(props: { params: Promise<{ locale: str
               <Kicker>{t('service.deliverablesKicker')}</Kicker>
               <H2>{service.deliverables?.heading}</H2>
               {service.deliverables?.text && <p className="mt-[18px] max-w-[30em] text-lg">{service.deliverables.text}</p>}
+              {regionLinks.length > 0 && (
+                <p className="mt-[18px] max-w-[30em] text-base">
+                  {tr('serviceRegions', { places: placeList(regionLinks.map((r) => r.place)) })}{' '}
+                  {regionLinks.map((r, i) => (
+                    <span key={r.path}>
+                      {i > 0 && <span aria-hidden="true"> · </span>}
+                      <Link href={r.path} className="font-bold">
+                        {regionLinkLabel} {r.place}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
             <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] content-start gap-x-8 gap-y-1">
               {deliverables.map((item, i) => (

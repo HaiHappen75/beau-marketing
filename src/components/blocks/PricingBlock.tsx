@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { ButtonLink, H2, Kicker, PriceNote, Section } from '@/components/site/primitives'
 import { PackageCard, PriceLine, TermNote, type PriceLabels } from '@/components/service/PackageCard'
+import { withInlineLinks } from '@/lib/inlineLinks'
 
 import type { BlockContext, BlockOf } from './types'
 
@@ -12,7 +13,8 @@ import type { BlockContext, BlockOf } from './types'
  * the same rows feed the Offers in the page's JSON-LD (src/lib/offerPage.tsx).
  */
 export async function PricingBlock({ block, ctx }: { block: BlockOf<'pricing'>; ctx: BlockContext }) {
-  const offers = (block.offers ?? []).filter((o) => o.name && o.price != null)
+  // Cards need a price; a row may go without (e.g. "Festpreis nach Erstgespräch" as its note).
+  const offers = (block.offers ?? []).filter((o) => o.name && (o.price != null || o.display === 'row'))
   if (offers.length === 0) return null
   const t = await getTranslations({ locale: ctx.locale, namespace: 'Site' })
   const labels: PriceLabels = {
@@ -58,11 +60,17 @@ export async function PricingBlock({ block, ctx }: { block: BlockOf<'pricing'>; 
             >
               <div>
                 <h3 className="text-[22px] font-extrabold">{o.name}</h3>
-                <PriceLine pkg={o} locale={ctx.locale} labels={labels} />
-                <PriceNote text={labels.priceNote} className="mt-2" />
-                <TermNote term={o.note} />
+                {o.price != null ? (
+                  <>
+                    <PriceLine pkg={o} locale={ctx.locale} labels={labels} />
+                    <PriceNote text={labels.priceNote} className="mt-2" />
+                    <TermNote term={o.note} />
+                  </>
+                ) : (
+                  o.note && <p className="mt-4 text-[22px] leading-snug font-black text-ink">{o.note}</p>
+                )}
               </div>
-              {o.text && <p className="text-[17px] md:pt-1">{o.text}</p>}
+              {o.text && <p className="text-[17px] md:pt-1">{withInlineLinks(o.text, ctx.linkLocale)}</p>}
             </li>
           ))}
         </ul>
@@ -73,7 +81,7 @@ export async function PricingBlock({ block, ctx }: { block: BlockOf<'pricing'>; 
       {buttons.length > 0 && (
         <div className="mt-9 flex flex-wrap gap-3">
           {buttons.map((b, i) => (
-            <ButtonLink key={b.href + b.label} href={b.href} variant={i === 0 ? 'primary' : 'secondary'}>
+            <ButtonLink key={b.href + b.label} href={b.href} variant={i === 0 ? 'primary' : 'secondary'} locale={ctx.linkLocale}>
               {b.label}
             </ButtonLink>
           ))}

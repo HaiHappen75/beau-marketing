@@ -20,7 +20,8 @@ export const SITE_SETTINGS = {
     vatId: null, // not issued yet
     latitude: null,
     longitude: null,
-    areaServed: [{ name: 'Schleswig-Holstein' }, { name: 'Hamburg' }, { name: 'Dänemark' }],
+    // + the district of Angeln since 03.12.2026 (region pages, Teil D) — Flensburg itself is in Schleswig-Holstein.
+    areaServed: [{ name: 'Schleswig-Holstein' }, { name: 'Hamburg' }, { name: 'Dänemark' }, { name: 'Kreis Schleswig-Flensburg' }],
     hourlyRate: 100,
   },
   seo: { titleSuffix: ' | beau marketing' },
@@ -36,6 +37,15 @@ type Pkg = {
 }
 
 type ServiceSeed = { slug: string; title: string; shortDescription: string; order: number; packages: Pkg[] }
+
+/**
+ * Services the GmbH no longer offers: created as a draft on a new database, an
+ * existing published one is set to draft by the seed (never deleted — the seed
+ * would create it again). 03.12.2026: Shopify belongs to the Beau·Vollertsen GbR
+ * since 01.12.2026 (Bauauftrag Regionsseiten Welle 1, Teil F). Their page
+ * redirects to the websites page (src/lib/legacyUrls.ts).
+ */
+export const RETIRED_SERVICES: readonly string[] = ['shopify-shops']
 
 // Prices: style tile price table + Repositionierung (sections 2a/3), all net.
 export const SERVICES: ServiceSeed[] = [
@@ -520,6 +530,24 @@ export const SEED_MEDIA = {
       da: 'Stephan Beau, direktør for Beau Marketing GmbH',
     },
     credit: { author: 'Beau Marketing GmbH', source: 'Porträt aus dem Website-Bestand (public/team)', license: 'alle Rechte vorbehalten' },
+  },
+  // Reference of the rental page and the hub tile (03.12.2026): real screenshots of
+  // the public start page of huepfburg-owl.de, desktop and phone in one image
+  // (decision Stephan). Made by scripts/capture-referenz-huepfburgen.mjs. The
+  // client's release for the reference exists (Rückmeldung Cowork 03.12.2026).
+  'referenz-huepfburgen-owl-desktop-mobil.png': {
+    dir: ['brand', 'referenzen'],
+    size: '1600 × 1200',
+    alt: {
+      de: 'Die Website von Hüpfburgen OWL am Desktop und auf dem Handy',
+      en: 'The Hüpfburgen OWL website on desktop and on a phone',
+      da: 'Hüpfburgen OWLs hjemmeside på computer og mobil',
+    },
+    credit: {
+      author: 'Beau Marketing GmbH',
+      source: 'Screenshot der öffentlichen Startseite huepfburg-owl.de (scripts/capture-referenz-huepfburgen.mjs)',
+      license: 'Referenz mit Freigabe des Kunden (DJ GmbH, Detmold)',
+    },
   },
 } satisfies Record<
   string,

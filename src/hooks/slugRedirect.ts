@@ -25,6 +25,32 @@ export const slugRedirectHook =
     return doc
   }
 
+/**
+ * Region pages (locations): only the web design page owns a URL of its own
+ * (/region/<slug>); the service pages below it (/region/<slug>/seo …) take the
+ * region's slug. When it changes, they move along — one redirect per locale and
+ * service page. A service page's own slug is internal (no URL), so changing it
+ * writes nothing.
+ */
+export const regionSlugRedirectHook =
+  (subpages: readonly string[]): CollectionAfterChangeHook =>
+  async (args) => {
+    const { doc, previousDoc, req, operation } = args
+    if ((doc?.serviceType ?? 'webdesign') !== 'webdesign') return doc
+    await slugRedirectHook('/region')(args)
+    if (operation !== 'update') return doc
+    const oldSlug = previousDoc?.slug as string | undefined
+    const newSlug = doc?.slug as string | undefined
+    if (!oldSlug || !newSlug || oldSlug === newSlug) return doc
+    if (previousDoc?._status !== 'published' && doc?._status !== 'published') return doc
+    for (const locale of routing.locales) {
+      for (const sub of subpages) {
+        await writeRedirect(req, `/${locale}/region/${oldSlug}/${sub}`, `/${locale}/region/${newSlug}/${sub}`)
+      }
+    }
+    return doc
+  }
+
 async function writeRedirect(req: PayloadRequest, from: string, to: string) {
   const { payload } = req
   // 1. No loop: a redirect away from the path that is now live again must go.

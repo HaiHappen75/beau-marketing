@@ -7,6 +7,7 @@
 import type { IconName } from '../lib/icons'
 import type { SeedMediaKey } from './data'
 import type { Anchor } from './fill'
+import { LEGACY_HUB_BLOCKS } from './legacy'
 
 type Faq = { question: string; answer: string }
 type Step = { title: string; text: string }
@@ -270,7 +271,7 @@ type Tone = 'white' | 'offwhite'
 export const media = (file: SeedMediaKey) => ({ $media: file }) as const
 type MediaRef = ReturnType<typeof media>
 
-type BlockData =
+export type BlockData =
   | {
       blockType: 'hero'
       kicker?: string
@@ -304,7 +305,7 @@ type BlockData =
       items: { image?: MediaRef; qr?: boolean; title?: string; text?: string; link?: Link }[]
       link?: Link
     }
-  | { blockType: 'prose'; tone: Tone; deOnly: boolean; kicker?: string; heading: string; text: string }
+  | { blockType: 'prose'; tone: Tone; deOnly: boolean; kicker?: string; heading: string; text: string; badge?: boolean }
   | {
       blockType: 'points'
       style: 'icons' | 'steps'
@@ -313,7 +314,8 @@ type BlockData =
       kicker?: string
       heading: string
       intro?: string
-      items: { icon?: IconName; title: string; text: string }[]
+      items: { icon?: IconName; title?: string; text?: string }[]
+      outro?: string
       link?: Link
     }
   | {
@@ -325,12 +327,15 @@ type BlockData =
       offers: {
         display: 'card' | 'row'
         name: string
-        price: number
-        priceIsFrom: boolean
-        unit: 'once' | 'month' | 'hour'
+        /** Without a price only as a row, with its note in place of the price. */
+        price?: number
+        priceIsFrom?: boolean
+        unit?: 'once' | 'month' | 'hour'
         note?: string
         text?: string
         items?: { item: string }[]
+        /** Visible price of another service — no Offer of this page (e.g. SEO on the web design page). */
+        schemaSkip?: boolean
       }[]
       footnote?: string
       primary?: Link
@@ -339,7 +344,7 @@ type BlockData =
   | { blockType: 'packages' | 'serviceTiles' | 'brandShowcase' | 'postTeaser' | 'caseTeaser' | 'priceTable'; kicker?: string; heading?: string; intro?: string }
   | { blockType: 'engagementBand'; kicker?: string; heading?: string; text?: string; link?: Link }
   | { blockType: 'trustBar'; heading?: string }
-  | { blockType: 'cta'; heading: string; text?: string; button?: Link }
+  | { blockType: 'cta'; heading: string; text?: string; button?: Link; portrait?: MediaRef }
   | { blockType: 'contactForm'; heading: string; intro?: string }
   | { blockType: 'caseGrid'; kicker?: string; heading?: string }
   | { blockType: 'timeline'; kicker?: string; heading?: string; intro?: string; items: { label: string; title: string; text?: string }[] }
@@ -364,7 +369,17 @@ type BlockData =
  * its type (src/seed/fill.ts, rule 4). Its place in the list below is where a new
  * database gets it — the seed checks that both ways lead to the same order.
  */
-export type BlockSeed = BlockData & { _insert?: Anchor[] }
+export type BlockSeed = BlockData & {
+  _insert?: Anchor[]
+  /**
+   * Seed-only, like `_insert` (03.12.2026): earlier seed versions of this block.
+   * A row of an existing page whose content is still exactly one of them was
+   * never edited — it is replaced by this block, keeping its id and the images of
+   * its rows (src/seed/fill.ts → replaceBlocks). Works where the legacy rules by
+   * block type cannot: on pages with two blocks of the same type (the hub's tiles).
+   */
+  _replaces?: BlockData[]
+}
 
 export type PageSeed = {
   slug: string
@@ -384,6 +399,8 @@ const WEBSITE_CHECK_REQUEST = '/kontakt?anliegen=website-check-fewo'
 // the text column above the button.
 
 const DEMO_REQUEST = '/kontakt?anliegen=demo-gastronomie'
+/** Closing button of the rental page — preselects the topic "Event-Verleih" (03.12.2026). */
+const RENTAL_REQUEST = '/kontakt?anliegen=event-verleih'
 const GASTRO_CHECK_REQUEST = '/kontakt?anliegen=website-check-gastro'
 const TABLE_REQUEST = '/kontakt?anliegen=rund-um-den-tisch'
 /**
@@ -396,6 +413,7 @@ const DEMO_MENU_URL = 'https://moevenkrug.deckplan.beau-marketing.de/karte'
 const HOST_PATH = '/gastgeber'
 const GASTRO_PATH = '/gastgeber/gastronomie'
 const HOLIDAY_LET_PATH = '/gastgeber/ferienwohnung'
+const RENTAL_PATH = '/gastgeber/event-verleih'
 
 /** Start page, below the hero: the two host offers. German only — the targets are. */
 const HOST_TILES: BlockSeed = {
@@ -428,10 +446,11 @@ const HOME_SEO_TEXT: BlockSeed = {
   tone: 'white',
   deOnly: true,
   heading: 'Webdesign-Agentur aus Satrup bei Flensburg – für Schleswig-Holstein und darüber hinaus',
+  // 03.12.2026 (Teil F, Textvorschläge Cowork): without Shopify — it belongs to the GbR now.
   text: [
-    'beau marketing ist eine Agentur für Webdesign, Shopify-Shops und Software aus Satrup in Angeln, zwischen Flensburg und Schleswig. Seit 2016 bauen wir Websites und Onlineshops – zuerst für den eigenen Shop, heute für Betriebe in ganz Schleswig-Holstein: Handwerk, Gastronomie, Vermieter, Vereine und Immobilienmakler. Was wir anbieten, benutzen wir selbst: Unsere eigenen Marken laufen auf derselben Technik, mit derselben Betreuung, die auch unsere Kunden bekommen.',
-    'Du bekommst bei uns keine Baukasten-Seite und keinen Freelancer, der nach dem Launch verschwindet. Wir übernehmen Hosting, Backups, Updates und halten Impressum und Datenschutzerklärung automatisch aktuell. Wer einen Onlineshop braucht, bekommt ihn als Shopify-Partner-Agentur aus einer Hand – vom Aufbau bis zur laufenden Pflege. Und wer eine App oder ein eigenes Werkzeug für seinen Betrieb braucht, bekommt es von uns entwickelt statt zusammengeklickt.',
-    'Unsere Spezialisierung sind Gastgeber im Norden: Restaurants, Wirtshäuser, Landgasthöfe und Ferienvermieter zwischen Nordsee, Schlei und Flensburger Förde. Für sie haben wir ein eigenes Paket aus Website, digitaler Speisekarte, Online-Reservierung und Veranstaltungen entwickelt – mehr dazu auf der Seite für Gastgeber. Du sitzt in Flensburg, Kiel oder Lübeck? Wir kommen vorbei: [Webdesign Flensburg](/region/flensburg).',
+    'beau marketing ist eine Agentur für Webdesign, Sichtbarkeit, Werbung und Software aus Satrup in Angeln, zwischen Flensburg und Schleswig. Seit 2016 bauen wir Websites und Onlineshops – zuerst für den eigenen Shop, heute für Betriebe in ganz Schleswig-Holstein: Handwerk, Gastronomie, Vermieter, Vereine und Immobilienmakler. Was wir anbieten, benutzen wir selbst: Unsere eigenen Marken laufen auf derselben Technik, mit derselben Betreuung, die auch unsere Kunden bekommen.',
+    'Du bekommst bei uns keine Baukasten-Seite und keinen Freelancer, der nach dem Launch verschwindet. Wir übernehmen Hosting, Backups, Updates und halten Impressum und Datenschutzerklärung automatisch aktuell. Wer bei Google besser gefunden werden will, bekommt lokale Suchmaschinenoptimierung und auf Wunsch Google-Anzeigen – mit einem Bericht jeden Monat. Und wer eine App oder ein eigenes Werkzeug für seinen Betrieb braucht, bekommt es von uns entwickelt statt zusammengeklickt.',
+    'Unsere Spezialisierung sind Gastgeber im Norden: Restaurants, Wirtshäuser, Landgasthöfe, Ferienvermieter und Event-Verleiher zwischen Nordsee, Schlei und Flensburger Förde. Für sie haben wir ein eigenes Paket aus Website, digitaler Speisekarte, Online-Reservierung und Veranstaltungen entwickelt – mehr dazu auf der Seite für Gastgeber. Du sitzt in Flensburg, Kiel oder Lübeck? Wir kommen vorbei: [Webdesign Flensburg](/region/flensburg).',
   ].join('\n\n'),
   _insert: [{ before: 'engagementBand' }, { before: 'trustBar' }, { before: 'cta', pick: 'last' }, 'end'],
 }
@@ -477,7 +496,8 @@ const PACKAGES: BlockSeed = {
 
 const SERVICE_TILES: BlockSeed = {
   blockType: 'serviceTiles',
-  kicker: 'Sechs Leistungen',
+  // Five since 03.12.2026: Shopify-Shops is no longer a service of the GmbH.
+  kicker: 'Fünf Leistungen',
   heading: 'Alles, was ein Betrieb online braucht. Und ein bisschen offline.',
 }
 
@@ -486,17 +506,17 @@ export const PAGES: PageSeed[] = [
     slug: 'start',
     title: 'Startseite',
     meta: {
-      // Same as Meta.homeTitle/homeDescription; checked against the Xovi keywords (Stephan, 23.09.).
-      title: 'Webdesign & Shopify in Schleswig-Holstein | beau marketing',
+      // Same as Meta.homeTitle/homeDescription. 03.12.2026 without Shopify (Teil F, Textvorschläge Cowork).
+      title: 'Webdesign & Werbeagentur in Schleswig-Holstein | beau marketing',
       description:
-        'Websites, Shopify-Shops und lokale Sichtbarkeit für Betriebe in Schleswig-Holstein, Hamburg und Dänemark – transparente Preise, Betreuung aus Satrup in Angeln.',
+        'Websites, lokale Sichtbarkeit, Google-Anzeigen und Werbemittel für Betriebe in Schleswig-Holstein – spezialisiert auf Gastgeber. Aus Satrup bei Flensburg.',
     },
     layout: [
       {
         blockType: 'hero',
         kicker: 'Agentur aus Satrup · Mittelangeln · seit 2016',
         heading: 'Websites, Shops und Sichtbarkeit für Betriebe *im Norden.*',
-        text: 'Wir bauen Websites und Shopify-Shops für Handwerk, Handel und Gastro in Schleswig-Holstein, Hamburg und Dänemark – und halten sie danach am Laufen.',
+        text: 'Wir bauen Websites, machen dich bei Google sichtbar und gestalten deine Werbung – für Handwerk, Handel und Gastgeber in Schleswig-Holstein, Hamburg und Dänemark.',
         captionName: 'Stephan Beau',
         captionText: 'Inhaber. Du sprichst direkt mit ihm.',
         primary: { label: 'Projekt anfragen', href: '/kontakt' },
@@ -536,16 +556,17 @@ export const PAGES: PageSeed[] = [
     slug: 'agentur',
     title: 'Agentur',
     meta: {
-      title: 'Agentur für Websites, Shopify-Shops und lokale Sichtbarkeit',
+      // 03.12.2026: Shopify-Shops taken out of the service list (Teil F) — only that word removed.
+      title: 'Agentur für Websites und lokale Sichtbarkeit',
       description:
-        'Sechs Leistungen, drei Pakete, feste Preise: Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck für Betriebe im Norden.',
+        'Fünf Leistungen, drei Pakete, feste Preise: Websites, Betreuung, lokale Sichtbarkeit, Apps und Druck für Betriebe im Norden.',
     },
     layout: [
       {
         blockType: 'hero',
         kicker: 'Agentur',
-        heading: 'Sechs Leistungen. *Drei Pakete.*',
-        text: 'Websites, Shopify-Shops, Betreuung, lokale Sichtbarkeit, Apps und Druck – für Betriebe in Schleswig-Holstein, Hamburg und Dänemark. Einzeln buchbar, zu festen Preisen.',
+        heading: 'Fünf Leistungen. *Drei Pakete.*',
+        text: 'Websites, Betreuung, lokale Sichtbarkeit, Apps und Druck – für Betriebe in Schleswig-Holstein, Hamburg und Dänemark. Einzeln buchbar, zu festen Preisen.',
         primary: { label: 'Projekt anfragen', href: '/kontakt' },
         secondary: { label: 'Alle Preise', href: '#preisliste' },
       },
@@ -793,7 +814,8 @@ export const PAGES: PageSeed[] = [
     title: 'Gastgeber im Norden',
     meta: {
       // Shortened from the draft (83 characters with the brand): the layout appends "| beau marketing".
-      title: 'Gastgeber im Norden – Gastronomie & Vermieter',
+      // 03.12.2026 with the rental page: 65 characters with the brand (decision Stephan, comma version).
+      title: 'Gastgeber im Norden – Gastro, Vermieter, Verleih',
       description:
         'Website, digitale Speisekarte, Reservierung und Belegungskalender für Restaurants, Gasthöfe und Ferienwohnungen in Schleswig-Holstein. Aus Satrup bei Flensburg, vom Koch gebaut.',
     },
@@ -809,12 +831,13 @@ export const PAGES: PageSeed[] = [
         primary: { label: 'Für Restaurants und Gasthöfe', href: GASTRO_PATH },
         secondary: { label: 'Für Ferienvermieter', href: HOLIDAY_LET_PATH },
       },
+      // 03.12.2026: third offer "Event-Verleih" (Bauauftrag Regionsseiten Welle 1, Teil E).
       {
         blockType: 'tiles',
         style: 'cards',
         tone: 'white',
         deOnly: false,
-        heading: 'Zwei Angebote, ein Prinzip',
+        heading: 'Drei Angebote, ein Prinzip',
         items: [
           {
             image: media('platzhalter-gastgeber-hub-speisekarte.png'),
@@ -828,7 +851,14 @@ export const PAGES: PageSeed[] = [
             text: 'Eigene Website statt nur Portal: Belegungskalender mit Portal-Abgleich, Buchungsanfrage, Rechtstexte, Google-Profil – zum Festpreis, fertig in vier Wochen.',
             link: { label: 'Mehr für Vermieter', href: HOLIDAY_LET_PATH },
           },
+          {
+            image: media('referenz-huepfburgen-owl-desktop-mobil.png'),
+            title: 'Event-Verleih',
+            text: 'Website mit Gerätekatalog, Online-Buchung mit Preisregeln und Wettergarantie, eine Betriebs-App fürs Handy und Werbung, die zum Verleih passt.',
+            link: { label: 'Mehr für Verleiher', href: RENTAL_PATH },
+          },
         ],
+        _replaces: [LEGACY_HUB_BLOCKS.offers],
       },
       {
         blockType: 'points',
@@ -881,8 +911,11 @@ export const PAGES: PageSeed[] = [
           'Tischsets und Untersetzer mit deinem Design',
           'Beschilderung und Gravuren für Tresen, Eingang und Außenbereich',
           'Flyer und Aushänge für Veranstaltungen',
+          // 03.12.2026 (Teil E): the line for rental businesses — hub only.
+          'Für Verleiher: Schilder mit Regeln und Sicherheitshinweisen am Gerät, Flyer für Kitas, Vereine und Firmen',
         ].map((item) => ({ item })),
         link: { label: 'Anfragen', href: TABLE_REQUEST },
+        _replaces: [LEGACY_HUB_BLOCKS.aroundTheTable],
       },
       {
         blockType: 'points',
@@ -913,10 +946,12 @@ export const PAGES: PageSeed[] = [
         deOnly: false,
         items: [
           {
-            title: 'Du bist Immobilienmakler oder Eventanbieter?',
-            text: 'Dann sprich uns an – für beide Bereiche entsteht gerade eine eigene Variante. Bis dahin: [Websites](/agentur/websites) und [Betreuung & Pflege](/agentur/betreuung-pflege).',
+            title: 'Du bist Immobilienmakler?',
+            text: 'Dann sprich uns an – für Makler entsteht gerade eine eigene Variante. Bis dahin: [Websites](/agentur/websites) und [Betreuung & Pflege](/agentur/betreuung-pflege).',
           },
         ],
+        // 03.12.2026: rental businesses have their own page now (Teil E).
+        _replaces: [LEGACY_HUB_BLOCKS.otherTrades],
       },
     ],
   },
@@ -1177,6 +1212,159 @@ export const PAGES: PageSeed[] = [
         heading: 'Lass es uns an deinem Tresen anschauen',
         text: 'Zwanzig Minuten, dein Tablet oder unseres, deine Speisekarte. Danach weißt du, ob das für deinen Betrieb passt. Kein Verkaufsgespräch, ein Blick ins System.',
         button: { label: 'Demo-Termin anfragen', href: DEMO_REQUEST },
+      },
+    ],
+  },
+  // Landing page for rental businesses, German only (src/lib/offerPages.ts), 03.12.2026.
+  // Copy word for word from "beau-marketing.de – Zielseiten Gastgeber Texte (lebend)",
+  // section "Event-Verleih (DE)", approved by Stephan on 03.12.2026. No price block:
+  // offer after the first talk (Z1), so no Offer in the JSON-LD. The page title is
+  // the footer label, like "Website für Restaurants".
+  {
+    slug: 'gastgeber-event-verleih',
+    title: 'Website für Verleiher',
+    meta: {
+      title: 'Website mit Online-Buchung für Verleiher',
+      description:
+        'Websites mit Online-Buchung, Betriebs-App und Werbung für Verleiher von Hüpfburgen, Fahrgeschäften, Zelten und Eventtechnik – aus Satrup, mit echter Referenz.',
+    },
+    layout: [
+      {
+        blockType: 'hero',
+        heading: 'Für Verleiher: Website, Online-Buchung und Werbung aus einer Hand.',
+        text: 'Hüpfburgen, Karussells, Zelte, Partytechnik: Wer vermietet, kennt die Anfragen. „Ist die Hüpfburg am 14. noch frei?“, „Was kostet das mit Lieferung?“, „Und wenn es regnet?“ Jede Frage kommt per Telefon, WhatsApp oder Mail, und jede braucht eine Antwort von dir. Wir bauen Websites, auf denen deine Kundinnen und Kunden selbst sehen, was frei ist und was es kostet, und mit allen Angaben bei dir anfragen. Den Überblick behältst du in einer App auf deinem Handy.',
+      },
+      {
+        blockType: 'points',
+        style: 'icons',
+        tone: 'offwhite',
+        deOnly: false,
+        heading: 'Was Verleiher brauchen',
+        items: [
+          { title: 'Verfügbarkeit auf einen Blick', text: 'Was ist an welchem Tag frei, auch halbtags?' },
+          {
+            title: 'Preise, die stimmen',
+            text: 'Tagespreis, mehrere Tage, Lieferung, Betreuung vor Ort, Extras – automatisch gerechnet statt jedes Mal neu.',
+          },
+          { title: 'Klare Regeln', text: 'Storno, Wetter, Kaution und Mietbedingungen stehen da, bevor jemand anfragt.' },
+          { title: 'Gute Fotos und Daten je Gerät', text: 'Maße, Strombedarf, Mindestalter, Platzbedarf.' },
+          { title: 'Gefunden werden', text: 'bei „Hüpfburg mieten“ mit deinem Ort und im Google-Profil.' },
+        ],
+      },
+      {
+        blockType: 'points',
+        style: 'icons',
+        tone: 'white',
+        deOnly: false,
+        heading: 'Was wir für Verleiher bauen',
+        intro: 'Alles aus einem echten Projekt (Hüpfburgen OWL) – keine Verleihsoftware von der Stange und kein Baukasten:',
+        items: [
+          { title: 'Gerätekatalog', text: 'mit Fotos, technischen Daten und passenden Extras.' },
+          {
+            title: 'Buchungsassistent in sechs Schritten',
+            text: 'Gerät, Zeitraum, Extras, Lieferung, Angaben, Absenden – mit Verfügbarkeitsprüfung und Preisberechnung.',
+          },
+          { title: 'Preisregeln', text: 'die du selbst pflegst: Wochentage, Halbtage, mehrere Tage, Betreuung je Stunde, Anhänger.' },
+          { title: 'Storno-Regeln je Kategorie', text: 'und auf Wunsch eine Wettergarantie für Geräte unter freiem Himmel.' },
+          { title: 'Kundenkonto', text: 'in dem deine Kundinnen und Kunden ihre Anfragen und Buchungen sehen.' },
+          {
+            title: 'Betriebs-App fürs Handy',
+            text: 'Belegungsplan, neue Anfragen mit Benachrichtigung, Kacheln statt Tabellen – installierbar wie eine App.',
+          },
+          {
+            title: 'Rechtstexte immer aktuell',
+            text: 'über eRecht24, dazu der Widerrufsbutton, den Online-Verträge mit Verbrauchern seit Juni 2026 brauchen.',
+          },
+        ],
+      },
+      {
+        blockType: 'prose',
+        tone: 'offwhite',
+        deOnly: false,
+        heading: 'Gefunden werden',
+        text: 'Die beste Buchungsseite hilft nichts, wenn sie niemand findet. Wer eine Hüpfburg mieten will, sucht fast immer mit Ortsnamen. Deshalb bekommt jedes Gerät eine eigene Seite, dazu ein gepflegtes Google-Unternehmensprofil und echte Bewertungen deiner Kundinnen und Kunden. Auf Wunsch übernehmen wir die [laufende Suchmaschinenoptimierung](/agentur/lokale-sichtbarkeit) mit Monatsbericht.',
+      },
+      {
+        blockType: 'prose',
+        tone: 'white',
+        deOnly: false,
+        heading: 'Werbung, die zum Verleih passt',
+        text: 'Flyer für Kitas, Vereine und Firmen, Visitenkarten, Gutscheine, Schilder mit Regeln und Sicherheitshinweisen direkt am Gerät – [gestaltet bei uns](/agentur/druck-werbemittel), gedruckt bei Partnern oder gefertigt in unserer eigenen Werkstatt. Alles passt zu deiner Website, weil es aus einer Hand kommt.',
+      },
+      {
+        blockType: 'textImage',
+        heading: 'Referenz: Hüpfburgen OWL, Detmold',
+        body: [
+          'Für die DJ GmbH aus Detmold haben wir die Marke Hüpfburgen OWL mit Logo, die Website [huepfburg-owl.de](https://huepfburg-owl.de) und die Buchungsplattform mit Betriebs-App gebaut. Wir betreuen die Seite seit dem Start im August 2026 und kümmern uns seit Dezember auch um die Suchmaschinenoptimierung.',
+        ],
+        image: media('referenz-huepfburgen-owl-desktop-mobil.png'),
+        imagePosition: 'right',
+        imageRatio: 'landscape',
+      },
+      {
+        blockType: 'prose',
+        tone: 'offwhite',
+        deOnly: false,
+        heading: 'Nicht nur im Norden',
+        text: 'Wir sitzen in Satrup bei Flensburg. Hüpfburgen OWL sitzt in Detmold, also gut 400 Kilometer entfernt. Die Zusammenarbeit läuft über Telefon, Video und kurze Wege per Mail. Für Verleiher im Norden kommen wir gern vorbei.',
+      },
+      {
+        blockType: 'prose',
+        tone: 'white',
+        deOnly: false,
+        heading: 'Was es kostet',
+        text: 'Jeder Verleih ist anders – manche haben fünf Geräte, andere fünfzig, manche liefern selbst, andere nicht. Deshalb gibt es hier keinen Pauschalpreis: Nach dem kostenlosen Erstgespräch bekommst du ein Festpreisangebot. Rechtstexte, Hosting und Pflege laufen danach über die Betreuung „Website“ ab 49 € im Monat.',
+      },
+      {
+        blockType: 'points',
+        style: 'steps',
+        tone: 'offwhite',
+        deOnly: false,
+        heading: 'So geht es los',
+        items: [
+          { text: 'Du rufst an oder schreibst uns, was du vermietest und wie du heute Anfragen bekommst.' },
+          { text: 'Wir zeigen dir an der Website von Hüpfburgen OWL, wie das für deine Kundinnen und Kunden aussieht.' },
+          {
+            text: 'Du bekommst ein Festpreisangebot. Danach Einrichtung, Übernahme deiner Geräte und Preise und eine Schulung für dich und dein Team.',
+          },
+        ],
+      },
+      {
+        blockType: 'faq',
+        heading: 'Fragen von Verleihern',
+        items: [
+          {
+            question: 'Funktioniert das nur für Hüpfburgen?',
+            answer:
+              'Nein. Entscheidend sind Geräte, Zeiträume und Preisregeln. Das passt für Fahrgeschäfte, Zelte, Mobiliar und Eventtechnik genauso.',
+          },
+          {
+            question: 'Muss ich jede Anfrage annehmen?',
+            answer: 'Nein. Anfragen kommen mit allen Angaben bei dir an, und du bestätigst. Die Verfügbarkeit ist dabei schon geprüft.',
+          },
+          {
+            question: 'Was passiert bei schlechtem Wetter?',
+            answer: 'Du legst fest, ob und für welche Geräte eine Wettergarantie gilt. Die Regel steht dann für alle sichtbar auf der Seite.',
+          },
+          {
+            question: 'Kann ich Kaution und eigene Mietbedingungen hinterlegen?',
+            answer: 'Ja. Mietbedingungen und Rechtstexte stehen auf der Seite und werden bei der Anfrage bestätigt.',
+          },
+          {
+            question: 'Kann ich meine bestehende Website behalten?',
+            answer: 'Das klären wir im Erstgespräch. Meist lohnt sich eine neue Seite, weil Katalog, Preise und Buchung zusammengehören.',
+          },
+          {
+            question: 'Arbeitet ihr auch für Verleiher außerhalb Schleswig-Holsteins?',
+            answer: 'Ja – unsere Referenz sitzt in Detmold.',
+          },
+        ],
+      },
+      {
+        blockType: 'cta',
+        heading: 'Weniger Telefon, mehr Vermietung. Lass uns reden.',
+        button: { label: 'Termin ausmachen', href: RENTAL_REQUEST },
+        portrait: media('stephan-beau.webp'),
       },
     ],
   },

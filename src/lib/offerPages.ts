@@ -65,6 +65,21 @@ export const OFFER_PAGES = {
     menu: { label: 'Ferienwohnung & Ferienhaus', note: 'Eigene Website statt nur Portal – Festpreis, fertig in vier Wochen' },
     schema: 'service',
   },
+  // 03.12.2026 (Bauauftrag Regionsseiten Welle 1, Teil E). No price on the page,
+  // so no Offer — offer after the first talk (Z1). The note is the hub tile's text.
+  'gastgeber-event-verleih': {
+    path: '/gastgeber/event-verleih',
+    locales: ['de'],
+    areaServed: ['Schleswig-Holstein'],
+    crumb: 'Event-Verleih',
+    parent: 'gastgeber',
+    menu: {
+      label: 'Event-Verleih',
+      note: 'Website mit Gerätekatalog, Online-Buchung mit Preisregeln und Wettergarantie, eine Betriebs-App fürs Handy und Werbung, die zum Verleih passt.',
+    },
+    schema: 'service',
+    audience: 'Verleiher von Hüpfburgen, Fahrgeschäften, Zelten und Eventtechnik',
+  },
 } as const satisfies Record<string, OfferPage>
 
 export type OfferPageSlug = keyof typeof OFFER_PAGES

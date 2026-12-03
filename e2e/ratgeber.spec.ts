@@ -81,12 +81,9 @@ test.describe.serial('Ratgeber mit Beitrag', () => {
 
     // CTA box before the 4th H2, price from the services + net-price note.
     const cta = page.getByRole('complementary', { name: 'Passende Leistung' })
-    await expect(cta).toContainText('Pflichtangaben-Update – ab 490 €')
+    await expect(cta).toContainText('Website Start – ab 1.900 €')
     await expect(cta).toContainText('zzgl. USt., Angebot für Unternehmen')
-    await expect(cta.getByRole('link', { name: 'Pflichtangaben-Update anfragen' })).toHaveAttribute(
-      'href',
-      '/de/kontakt?leistung=shopify-shops',
-    )
+    await expect(cta.getByRole('link', { name: 'Website Start anfragen' })).toHaveAttribute('href', '/de/kontakt?leistung=websites')
     const order = await page.evaluate(() => {
       const box = document.querySelector('aside[aria-label="Passende Leistung"]')!
       const fourth = document.getElementById('vierter-abschnitt')!
@@ -97,6 +94,17 @@ test.describe.serial('Ratgeber mit Beitrag', () => {
     await expect(page.locator('h2#faq')).toHaveText('Häufige Fragen')
     await expect(page.locator('h2#quellen')).toHaveText('Quellen')
     await expect(page.getByRole('heading', { name: 'Das könnte dich auch interessieren' })).toBeVisible()
+  })
+
+  // Ergänzung Stephan zum Plan (03.12.2026): a service taken offline (Shopify-Shops,
+  // draft) must not break its articles — no CTA box, no link to the service.
+  test('Artikel mit zurückgezogener Leistung: 200, keine CTA-Box, kein Link auf Shopify', async ({ page }) => {
+    const res = await page.goto('/de/ratgeber/e2e-zweiter-artikel')
+    expect(res?.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E-Zweiter Artikel')
+    await expect(page.getByRole('complementary', { name: 'Passende Leistung' })).toHaveCount(0)
+    await expect(page.locator('main a[href*="shopify-shops"]')).toHaveCount(0)
+    expect(await page.locator('main').innerText()).not.toContain('Shopify')
   })
 
   test('Artikel: JSON-LD, Meta, SSR', async ({ page, request }) => {
