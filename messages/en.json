@@ -54,7 +54,7 @@
     "packages": {
       "appearance": {
         "title": "Presence",
-        "sub": "Website or Shopify shop",
+        "sub": "Website",
         "items": [
           "Website or shop, fully set up",
           "Structure and copy – together with you",
@@ -274,6 +274,11 @@
     "distance": "{origin} → {place}: {distance}.",
     "surroundings": "We also come to the surrounding area.",
     "faqHeading": "Questions from {place}",
-    "contactHeading": "Moin {place}. Just give us a call."
+    "contactHeading": "Moin {place}. Just give us a call.",
+    "servicesNav": "Services in {place}",
+    "inPlace": "in {place}",
+    "nearbyHeading": "Also nearby",
+    "nearbyLink": "{service} in {place}",
+    "serviceRegions": "For businesses in {places}:"
   }
 }

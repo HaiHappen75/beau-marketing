@@ -6,6 +6,8 @@ import { Link, usePathname } from '@/i18n/navigation'
 import { localeLabels, type Locale } from '@/lib/locale'
 import { offerPageAt } from '@/lib/offerPages'
 
+import { useGermanOnlyPaths } from './GermanOnlyPaths'
+
 // Display order of the design: de · da · en.
 const ORDER: Locale[] = ['de', 'da', 'en']
 
@@ -15,8 +17,10 @@ export function LanguageSwitcher({ variant = 'inline' }: { variant?: 'inline' | 
   const current = useLocale() as Locale
   const pathname = usePathname()
   // An offer page exists in some languages only — the others lead to their start page, not to a 404.
+  // Same for region pages marked "Nur auf Deutsch" (paths from the CMS, via the layout).
   const offer = offerPageAt(pathname)
-  const hrefFor = (code: Locale) => (offer && !offer.locales.includes(code) ? '/' : pathname)
+  const germanOnly = useGermanOnlyPaths().includes(pathname)
+  const hrefFor = (code: Locale) => ((offer && !offer.locales.includes(code)) || (germanOnly && code !== 'de') ? '/' : pathname)
 
   return (
     <div role="group" aria-label={t('language')} className="flex items-center">

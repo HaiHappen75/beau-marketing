@@ -82,7 +82,11 @@ export default async function ArticlePage(props: { params: Promise<{ locale: str
   ])
   const category = typeof post.category === 'object' ? (post.category as Category) : null
   const author = typeof post.author === 'object' ? (post.author as Author) : null
-  const service = typeof post.service === 'object' ? (post.service as Service) : null
+  // Only a published service feeds the CTA box. A service taken offline (e.g.
+  // Shopify-Shops since 03.12.2026) would otherwise still show its price and a
+  // contact link that preselects nothing — the box is left out instead.
+  const linked = typeof post.service === 'object' ? (post.service as Service) : null
+  const service = linked?._status === 'published' ? linked : null
   const { servedLang } = localeAlternates(`/ratgeber/${slug}`, await translatedLocales('posts', post.id), locale)
   const canonical = canonicalUrl(servedLang, `/ratgeber/${slug}`)
   const minutes = readingMinutes(post.shortAnswer, post.content)

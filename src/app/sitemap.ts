@@ -2,10 +2,12 @@ import type { MetadataRoute } from 'next'
 
 import { routing } from '@/i18n/routing'
 import { getWebsiteLegalText } from '@/lib/erecht24'
+import { isRedirectedPath } from '@/lib/legacyUrls'
 import { getPayloadClient } from '@/lib/getPayload'
 import type { Locale } from '@/lib/locale'
 import { isOfferPageSlug, OFFER_PAGES, offerPageAvailable } from '@/lib/offerPages'
 import { CATEGORY_MIN_POSTS } from '@/lib/queries/content'
+import { regionPath, type RegionService } from '@/lib/regionServices'
 import { canonicalUrl } from '@/lib/seo'
 import { translatedGlobalLocales, translatedLocalesBySlug } from '@/lib/translations'
 
@@ -40,9 +42,10 @@ const LEGAL_PATHS = [
 
 type Entry = MetadataRoute.Sitemap[number]
 
-/** One entry per translated locale; hreflang only with at least two of them. */
+/** One entry per translated locale; hreflang only with at least two of them. Redirected URLs never. */
 function localized(path: string, locales: readonly string[], lastModified?: string | null): Entry[] {
-  const langs = locales.length > 0 ? locales : [routing.defaultLocale]
+  const langs = (locales.length > 0 ? locales : [routing.defaultLocale]).filter((l) => !isRedirectedPath(`/${l}${path}`))
+  if (langs.length === 0) return []
   const languages =
     langs.length > 1
       ? {
@@ -84,7 +87,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const s of services) entries.push(...localized(`/agentur/${s.slug}`, s.locales))
   for (const c of cases) entries.push(...localized(`/referenzen/${c.slug}`, c.locales))
-  for (const l of locations) entries.push(...localized(`/region/${l.slug}`, l.locales))
+  // Region pages: the web design page at /region/<slug>, service pages below their
+  // published region; "Nur auf Deutsch" only in German.
+  const regionSlugs = new Map(locations.filter((l) => (l.doc.serviceType ?? 'webdesign') === 'webdesign').map((l) => [l.doc.id, l.slug]))
+  for (const l of locations) {
+    const service = (l.doc.serviceType ?? 'webdesign') as RegionService
+    const regionSlug = service === 'webdesign' ? l.slug : regionSlugs.get(l.doc.parent)
+    if (!regionSlug) continue
+    const locales = l.doc.germanOnly ? l.locales.filter((x) => x === 'de') : l.locales
+    if (locales.length > 0) entries.push(...localized(regionPath(regionSlug, service), locales))
+  }
 
   // Guide hub and categories are list pages: self-canonical in every locale.
   if (posts.length > 0) entries.push(...localized('/ratgeber', routing.locales))

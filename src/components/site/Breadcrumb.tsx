@@ -8,7 +8,16 @@ export type Crumb = { label: string; href?: string }
  * Breadcrumb trail above a page's hero (design: Leistungsseite). The last item is
  * the page itself and never a link. `label` names the landmark (Site.breadcrumb).
  */
-export function Breadcrumb({ items, label }: { items: Crumb[]; label: string }) {
+export function Breadcrumb({
+  items,
+  label,
+  locale,
+}: {
+  items: Crumb[]
+  label: string
+  /** Pins the links to one language (German fallback pages under /da, /en). */
+  locale?: string
+}) {
   if (items.length === 0) return null
   return (
     <nav aria-label={label}>
@@ -24,7 +33,7 @@ export function Breadcrumb({ items, label }: { items: Crumb[]; label: string }) 
                 </li>
               ) : (
                 <li>
-                  <Link href={item.href} className="text-muted">
+                  <Link href={item.href} className="text-muted" {...(locale ? { locale } : {})}>
                     {item.label}
                   </Link>
                 </li>

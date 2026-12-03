@@ -20,6 +20,7 @@
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:icons": "node scripts/generate-favicons.mjs",
     "generate:placeholders": "node scripts/generate-gastgeber-placeholders.mjs",
+    "capture:referenz": "node scripts/capture-referenz-huepfburgen.mjs",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts",
     "db:up": "docker compose up -d postgres",

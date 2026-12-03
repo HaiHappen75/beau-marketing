@@ -13,6 +13,9 @@ import type { CollectionSummary, LegacyEvent, SeedLocale, SeedSummary } from './
 //      marked with `_insert` counts as an empty field as long as the page has NO
 //      block of its type — then it is inserted at its anchor (insertBlocks). Like
 //      any emptied field, a block deleted in the admin comes back with the next run.
+//   5. Reworded blocks (03.12.2026): a block row that still holds exactly an
+//      earlier seed version (`_replaces`) counts as a legacy value and gets the new
+//      version (replaceBlocks) — rule 3 for whole blocks, independent of the type.
 // Localized fields are read per locale WITHOUT fallback, otherwise a German
 // fallback would make an empty Danish field look filled.
 
@@ -163,6 +166,75 @@ export function insertBlocks(rows: unknown, inserts: BlockInsert[], field = 'lay
     plan.filled.push(`${field} +${String(type)} (${label}${note})`)
   }
   if (next !== rows) plan.patch[field] = next
+  return plan
+}
+
+// ── Rule 5 (03.12.2026): replace an untouched block by its new seed version ──
+
+/** Fields of a block row that a match ignores: row ids, and images (the admin may have swapped them). */
+const MATCH_IGNORED = new Set(['id', 'blockName', 'image'])
+/** Field defaults Payload stores although the seed never wrote them. */
+const FIELD_DEFAULTS: Record<string, unknown> = { unit: 'once', tone: 'white', imagePosition: 'right', imageRatio: 'landscape', display: 'card' }
+
+const blank = (v: unknown): boolean =>
+  v === null ||
+  v === undefined ||
+  v === false ||
+  (typeof v === 'string' && v.trim() === '') ||
+  (Array.isArray(v) && v.length === 0) ||
+  (isPlainObject(v) && Object.entries(v).every(([k, x]) => MATCH_IGNORED.has(k) || blank(x)))
+
+/**
+ * Does a block row of the page still hold exactly this earlier seed version?
+ * Compared are the fields of the old version; a field the old version does not
+ * have must be empty on the page (or Payload's default) — a kicker added in the
+ * admin is an edit. Images and ids do not count.
+ */
+export function sameBlockContent(row: unknown, old: unknown, key?: string): boolean {
+  if (key && MATCH_IGNORED.has(key)) return true
+  if (blank(old)) return blank(row) || (key !== undefined && FIELD_DEFAULTS[key] === row)
+  if (Array.isArray(old)) {
+    return Array.isArray(row) && row.length === old.length && old.every((o, i) => sameBlockContent(row[i], o))
+  }
+  if (isPlainObject(old)) {
+    if (!isPlainObject(row)) return false
+    const keys = new Set([...Object.keys(old), ...Object.keys(row)])
+    return [...keys].every((k) => sameBlockContent(row[k], old[k], k))
+  }
+  return row === old
+}
+
+export type BlockReplace = { block: Obj; replaces: Obj[] }
+
+/**
+ * Rule 5: a row whose content still equals an earlier seed version of a block
+ * (BlockSeed._replaces) was never edited — it gets the new version. The row keeps
+ * its id, and the rows of its lists keep their ids and images by position, so a
+ * photo swapped in the admin stays. Everything else on the page is untouched.
+ */
+export function replaceBlocks(rows: unknown, replaces: BlockReplace[], field = 'layout'): Plan {
+  const plan = emptyPlan()
+  if (!Array.isArray(rows) || rows.length === 0 || replaces.length === 0) return plan
+  let touched = false
+  const next = (rows as Obj[]).map((row) => {
+    const spec = replaces.find((r) => r.block.blockType === row.blockType && r.replaces.some((old) => sameBlockContent(row, old)))
+    if (!spec) return row
+    touched = true
+    const merged: Obj = { ...spec.block, id: row.id }
+    for (const [k, v] of Object.entries(spec.block)) {
+      const have = row[k]
+      if (!Array.isArray(v) || !Array.isArray(have)) continue
+      merged[k] = v.map((item, i) => {
+        const old = have[i] as Obj | undefined
+        if (!isPlainObject(item) || !old) return item
+        return { ...item, id: old.id, ...(old.image != null ? { image: old.image } : {}) }
+      })
+    }
+    const label = (o: Obj) => String(o.heading ?? (o.items as Obj[] | undefined)?.[0]?.title ?? o.blockType)
+    plan.legacy.push({ field: `${field} · ${String(row.blockType)}`, from: label(row), to: label(spec.block) })
+    return merged
+  })
+  if (touched) plan.patch[field] = next
   return plan
 }
 

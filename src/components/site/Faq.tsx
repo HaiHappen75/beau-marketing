@@ -1,11 +1,26 @@
 import { withEmphasis } from '@/lib/emphasis'
+import { withInlineLinks } from '@/lib/inlineLinks'
 
 import { Kicker, Section } from './primitives'
 
 type Item = { question: string; answer: string }
 
-/** FAQ accordion (native <details>, works without JS). Renders nothing without items. */
-export function Faq({ kicker, heading, items }: { kicker?: string | null; heading?: string | null; items: Item[] }) {
+/**
+ * FAQ accordion (native <details>, works without JS). Renders nothing without items.
+ * Answers may link as [Text](/pfad); the FAQPage JSON-LD gets them as plain text.
+ */
+export function Faq({
+  kicker,
+  heading,
+  items,
+  linkLocale,
+}: {
+  kicker?: string | null
+  heading?: string | null
+  items: Item[]
+  /** Language of internal links, when it differs from the URL (German fallback pages). */
+  linkLocale?: string
+}) {
   if (items.length === 0) return null
   return (
     <Section divider>
@@ -27,7 +42,7 @@ export function Faq({ kicker, heading, items }: { kicker?: string | null; headin
                   +
                 </span>
               </summary>
-              <p className="max-w-[40em] pb-6 text-lg">{item.answer}</p>
+              <p className="max-w-[40em] pb-6 text-lg">{withInlineLinks(item.answer, linkLocale)}</p>
             </details>
           ))}
         </div>

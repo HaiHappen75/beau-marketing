@@ -19,7 +19,8 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/suchmaschinenoptimierung': '/de/agentur/lokale-sichtbarkeit',
   '/keyword-recherche': '/de/agentur/lokale-sichtbarkeit',
   '/seo-agentur-flensburg': '/de/region/flensburg',
-  '/onlineshop-erstellen-lassen': '/de/agentur/shopify-shops',
+  // Was /de/agentur/shopify-shops until 03.12.2026 — that page redirects itself now (below), one hop only.
+  '/onlineshop-erstellen-lassen': '/de/agentur/websites',
   '/website-relaunch': '/de/agentur/websites',
   '/wordpress': '/de/agentur/websites',
   '/case-study': '/de/referenzen',
@@ -34,7 +35,16 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   // does not take the detour over next-intl's 308 to /de first.
   '/de/website-ferienwohnung': '/de/gastgeber/ferienwohnung',
   '/website-ferienwohnung': '/de/gastgeber/ferienwohnung',
+  // Shopify belongs to the Beau·Vollertsen GbR since 01.12.2026, no longer to the
+  // GmbH (Bauauftrag 03.12.2026, Teil F): the service page goes to the websites
+  // page of its language. The service itself is unpublished by the seed (RETIRED).
+  '/de/agentur/shopify-shops': '/de/agentur/websites',
+  '/da/agentur/shopify-shops': '/da/agentur/websites',
+  '/en/agentur/shopify-shops': '/en/agentur/websites',
 }
+
+/** Locale-prefixed paths that redirect away — never announced in the sitemap. */
+export const isRedirectedPath = (path: string): boolean => Object.hasOwn(LEGACY_REDIRECTS, path)
 
 /** Old pages without a matching new page: 410 — Google drops them faster than a 404. */
 export const LEGACY_GONE: ReadonlySet<string> = new Set([

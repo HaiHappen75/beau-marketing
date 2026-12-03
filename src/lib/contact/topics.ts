@@ -20,6 +20,8 @@ export const CONTACT_TOPICS: Record<string, Topic> = {
   'demo-gastronomie': { name: 'Demo Gastronomie' },
   'website-check-gastro': { name: 'Website-Check Gastronomie', label: 'Website-Check' },
   'rund-um-den-tisch': { name: 'Rund um den Tisch' },
+  // 03.12.2026: closing button of /de/gastgeber/event-verleih.
+  'event-verleih': { name: 'Event-Verleih' },
 }
 
 /** A known topic key as a select option (value = what the mail carries), otherwise null. */

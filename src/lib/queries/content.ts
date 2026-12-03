@@ -1,9 +1,11 @@
+import type { Where } from 'payload'
 import { cache } from 'react'
 
 import type { Case, Category, Engagement, Location, Page, Post, Service } from '@/payload-types'
 import { getPayloadClient } from '@/lib/getPayload'
 import { toPayloadLocale, type Locale } from '@/lib/locale'
 import { isOfferPageSlug, OFFER_PAGE_SLUGS, OFFER_PAGES, offerPageAvailable, type OfferPageSlug } from '@/lib/offerPages'
+import { REGION_SERVICES, regionPath, type RegionService } from '@/lib/regionServices'
 
 // Page/section data. The Local API bypasses access control, so every query
 // filters on published state itself — drafts never reach the frontend.
@@ -183,26 +185,54 @@ export const getOfferPageLinks = cache(
 )
 
 /**
- * Local landing pages linked in the footer: published AND translated into this
- * locale (marker field `intro`, read without fallback) — the footer never links a
- * German fallback page under another language.
+ * Region pages linked in the footer: the web design page of each region,
+ * published AND translated into this locale (marker field `title`, read without
+ * fallback) — the footer never links a German fallback page under another
+ * language. Oldest first: Flensburg, then Angeln, then later waves.
  */
 export const getFooterLocations = cache(async (locale: Locale): Promise<{ slug: string; place: string }[]> => {
   const payload = await getPayloadClient()
   const { docs } = await payload.find({
     collection: 'locations',
-    where: published,
+    where: { and: [published, { serviceType: { equals: 'webdesign' } }] },
     locale: toPayloadLocale(locale),
     fallbackLocale: false,
-    select: { slug: true, place: true, intro: true },
-    sort: 'place',
+    select: { slug: true, place: true, title: true },
+    sort: 'createdAt',
     depth: 0,
     limit: 50,
     pagination: false,
   })
   return docs
-    .filter((d): d is typeof d & { slug: string } => Boolean(d.slug && d.intro?.trim()))
+    .filter((d): d is typeof d & { slug: string } => Boolean(d.slug && d.title?.trim()))
     .map((d) => ({ slug: d.slug, place: d.place }))
+})
+
+export type RegionLink = { slug: string; place: string; service: RegionService; path: string }
+
+/**
+ * Published region pages of one kind, oldest region first — the region line on
+ * the service pages ("Für Betriebe in Flensburg und Angeln: …"). German only:
+ * the region pages are.
+ */
+export const getRegionLinks = cache(async (service: RegionService): Promise<RegionLink[]> => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'locations',
+    where: { and: [published, { serviceType: { equals: service } }] },
+    locale: 'de',
+    fallbackLocale: false,
+    select: { slug: true, place: true, serviceType: true, parent: true, createdAt: true, _status: true },
+    depth: 1,
+    limit: 100,
+    pagination: false,
+  })
+  const links = docs.flatMap((d) => {
+    const region = service === 'webdesign' ? d : typeof d.parent === 'object' ? d.parent : null
+    if (!region?.slug || (service !== 'webdesign' && region._status !== 'published')) return []
+    return [{ link: { slug: region.slug, place: d.place, service, path: regionPath(region.slug, service) }, since: region.createdAt }]
+  })
+  return links.sort((a, b) => a.since.localeCompare(b.since)).map((l) => l.link)
 })
 
 export const hasPublishedPosts = cache(async (): Promise<boolean> => {
@@ -258,14 +288,86 @@ export const getCategories = cache(async (locale: Locale): Promise<Category[]> =
 export const CATEGORY_MIN_POSTS = 3
 export const categoryIndexable = (c: Category, postCount: number) => !c.noindex && postCount >= CATEGORY_MIN_POSTS
 
-export const getLocationBySlug = cache(async (slug: string, locale: Locale): Promise<Location | null> => {
+/**
+ * A published region page: the web design page of a region (/region/<slug>) or
+ * one of its service pages (/region/<slug>/<service>). Unknown combinations,
+ * drafts and service pages of an unpublished region are null (404).
+ */
+export const getRegionPage = cache(
+  async (regionSlug: string, service: RegionService, locale: Locale): Promise<Location | null> => {
+    const payload = await getPayloadClient()
+    const where: Where =
+      service === 'webdesign'
+        ? { and: [{ slug: { equals: regionSlug } }, { serviceType: { equals: 'webdesign' } }, published] }
+        : { and: [{ 'parent.slug': { equals: regionSlug } }, { serviceType: { equals: service } }, published] }
+    const { docs } = await payload.find({ collection: 'locations', where, depth: 2, limit: 1, ...opts(locale) })
+    const page = docs[0] ?? null
+    if (page && service !== 'webdesign') {
+      const region = typeof page.parent === 'object' ? page.parent : null
+      if (region?._status !== 'published') return null
+    }
+    return page
+  },
+)
+
+/** Locale-less paths of the published region pages marked "Nur auf Deutsch" (language switcher). */
+export const getGermanOnlyRegionPaths = cache(async (): Promise<string[]> => {
   const payload = await getPayloadClient()
   const { docs } = await payload.find({
     collection: 'locations',
-    where: { and: [{ slug: { equals: slug } }, published] },
-    depth: 2,
-    limit: 1,
-    ...opts(locale),
+    where: { and: [published, { germanOnly: { equals: true } }] },
+    select: { slug: true, serviceType: true, parent: true },
+    depth: 1,
+    limit: 500,
+    pagination: false,
   })
-  return docs[0] ?? null
+  return docs.flatMap((d) => {
+    const service = (d.serviceType ?? 'webdesign') as RegionService
+    const regionSlug = service === 'webdesign' ? d.slug : typeof d.parent === 'object' ? d.parent?.slug : null
+    return regionSlug ? [regionPath(regionSlug, service)] : []
+  })
 })
+
+/** The published pages of one region (web design page + service pages): the service tabs. */
+export const getRegionSiblings = cache(async (regionId: number): Promise<RegionService[]> => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'locations',
+    where: { and: [published, { or: [{ id: { equals: regionId } }, { parent: { equals: regionId } }] }] },
+    select: { serviceType: true },
+    depth: 0,
+    limit: 10,
+    pagination: false,
+  })
+  const have = new Set(docs.map((d) => d.serviceType ?? 'webdesign'))
+  return REGION_SERVICES.filter((s) => have.has(s))
+})
+
+/**
+ * "Auch in der Nähe": the same service in the neighbouring regions of the
+ * region's `nearby` list — only where that page is published.
+ */
+export const getNearbyRegionPages = cache(
+  async (nearbyIds: number[], service: RegionService, locale: Locale): Promise<{ place: string; path: string }[]> => {
+    if (nearbyIds.length === 0) return []
+    const payload = await getPayloadClient()
+    const { docs } = await payload.find({
+      collection: 'locations',
+      where:
+        service === 'webdesign'
+          ? { and: [published, { id: { in: nearbyIds } }, { serviceType: { equals: 'webdesign' } }] }
+          : { and: [published, { parent: { in: nearbyIds } }, { serviceType: { equals: service } }] },
+      select: { slug: true, place: true, parent: true, serviceType: true, _status: true },
+      depth: 1,
+      limit: 50,
+      pagination: false,
+      ...opts(locale),
+    })
+    return nearbyIds.flatMap((id) => {
+      const d = docs.find((x) => (service === 'webdesign' ? x.id : typeof x.parent === 'object' ? x.parent?.id : x.parent) === id)
+      const region = service === 'webdesign' ? d : d && typeof d.parent === 'object' ? d.parent : null
+      if (!d || !region?.slug || region._status !== 'published') return []
+      return [{ place: d.place, path: regionPath(region.slug, service) }]
+    })
+  },
+)

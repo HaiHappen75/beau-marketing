@@ -100,7 +100,8 @@ async function postBase() {
     excerpt: 'Testartikel für den automatischen Durchlauf.',
     category: await one('categories', 'websites'),
     author: await one('authors', 'stephan-beau'),
-    service: await one('services', 'shopify-shops'),
+    // Websites since 03.12.2026: Shopify-Shops is a draft now (no CTA box, see below).
+    service: await one('services', 'websites'),
     heroImage: media.id,
     publishedAt: '2026-09-01T10:00:00.000Z',
   }
@@ -129,7 +130,7 @@ if (action === 'down') {
       _status: 'published',
       title: 'E2E-Testartikel: *Aufbau* und Anker',
       slug: 'e2e-testartikel',
-      ctaPackage: 'Pflichtangaben-Update',
+      ctaPackage: 'Website Start',
       contentUpdatedAt: '2026-09-15T10:00:00.000Z',
       reviewedAt: '2026-09-15T10:00:00.000Z',
       content: body([
@@ -153,7 +154,16 @@ if (action === 'down') {
   })
   await payload.create({
     collection: 'posts',
-    data: { ...base, _status: 'published', title: 'E2E-Zweiter Artikel', slug: 'e2e-zweiter-artikel', content: body([block('paragraph', 'Kurz.')]) as never },
+    // Linked to a service taken offline (Shopify-Shops, draft since 03.12.2026): the
+    // article must render without a CTA box (Ergänzung Stephan zum Plan).
+    data: {
+      ...base,
+      service: await one('services', 'shopify-shops'),
+      _status: 'published',
+      title: 'E2E-Zweiter Artikel',
+      slug: 'e2e-zweiter-artikel',
+      content: body([block('paragraph', 'Kurz.')]) as never,
+    },
   })
   await payload.create({
     collection: 'posts',

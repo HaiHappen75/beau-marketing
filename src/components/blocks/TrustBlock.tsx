@@ -8,7 +8,8 @@ import type { Media } from '@/payload-types'
 
 import type { BlockContext, BlockOf } from './types'
 
-const rendition = (m: Media) => {
+/** The 400 px rendition of a badge (the original SH badge PNG is ~400 KB), else the file itself. */
+export const rendition = (m: Media) => {
   const t = m.sizes?.thumbnail
   return t?.url && t.width && t.height
     ? { src: t.url, width: t.width, height: t.height }

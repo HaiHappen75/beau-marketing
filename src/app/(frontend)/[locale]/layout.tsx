@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { Footer } from '@/components/layout/Footer'
+import { GermanOnlyPathsProvider } from '@/components/layout/GermanOnlyPaths'
 import { Header } from '@/components/layout/Header'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { routing } from '@/i18n/routing'
@@ -12,6 +13,7 @@ import { siteGraph } from '@/lib/json-ld'
 import type { Locale } from '@/lib/locale'
 import { SITE_URL } from '@/lib/seo'
 import { getBrands } from '@/lib/queries/getBrands'
+import { getGermanOnlyRegionPaths } from '@/lib/queries/content'
 import { getSettings } from '@/lib/queries/getLayoutData'
 import '@/styles/globals.css'
 
@@ -55,7 +57,11 @@ export default async function LocaleLayout(props: {
   if (!hasLocale(routing.locales, locale)) notFound()
   setRequestLocale(locale)
 
-  const [brands, settings] = await Promise.all([getBrands(locale as Locale), getSettings(locale as Locale)])
+  const [brands, settings, germanOnlyPaths] = await Promise.all([
+    getBrands(locale as Locale),
+    getSettings(locale as Locale),
+    getGermanOnlyRegionPaths(),
+  ])
   const t = await getTranslations({ locale, namespace: 'Layout' })
 
   return (
@@ -66,12 +72,14 @@ export default async function LocaleLayout(props: {
             Route group (payload) has its own layout — /admin and /api get nothing. */}
         <JsonLd graph={siteGraph(brands, settings)} />
         <NextIntlClientProvider>
-          <a href="#main" className="btn sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100]">
-            {t('skipToContent')}
-          </a>
-          <Header locale={locale as Locale} />
-          <main id="main">{props.children}</main>
-          <Footer locale={locale as Locale} />
+          <GermanOnlyPathsProvider paths={germanOnlyPaths}>
+            <a href="#main" className="btn sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100]">
+              {t('skipToContent')}
+            </a>
+            <Header locale={locale as Locale} />
+            <main id="main">{props.children}</main>
+            <Footer locale={locale as Locale} />
+          </GermanOnlyPathsProvider>
         </NextIntlClientProvider>
       </body>
     </html>

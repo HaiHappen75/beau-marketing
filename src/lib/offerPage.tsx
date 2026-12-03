@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import type { LayoutBlock } from '@/components/blocks/types'
 import { CmsPage, cmsPageMetadata } from '@/lib/cmsPage'
 import { stripEmphasis } from '@/lib/emphasis'
+import { stripInlineLinks } from '@/lib/inlineLinks'
 import {
   AGENCY_ID,
   areaServedFromNames,
@@ -32,17 +33,24 @@ export function pricedItemsOf(blocks: LayoutBlock[]): PricedItem[] {
       return b.price != null ? [{ name: stripEmphasis(b.heading), price: b.price, priceIsFrom: b.priceIsFrom, unit: b.unit }] : []
     }
     if (b.blockType === 'pricing') {
+      // A row marked schemaSkip names the price of another service (e.g. SEO on the
+      // web design page): visible, but not an Offer of this page's Service.
       return (b.offers ?? []).flatMap((o) =>
-        o.price != null && o.name ? [{ name: stripEmphasis(o.name), price: o.price, priceIsFrom: o.priceIsFrom, unit: o.unit }] : [],
+        o.price != null && o.name && !o.schemaSkip
+          ? [{ name: stripEmphasis(o.name), price: o.price, priceIsFrom: o.priceIsFrom, unit: o.unit }]
+          : [],
       )
     }
     return []
   })
 }
 
+/** FAQ entries of the page's FAQ blocks; answers as plain text (links reduced to their words). */
 export const faqItemsOf = (blocks: LayoutBlock[]) =>
   blocks.flatMap((b) =>
-    b.blockType === 'faq' ? (b.items ?? []).map((it) => ({ question: it.question, answer: it.answer })) : [],
+    b.blockType === 'faq'
+      ? (b.items ?? []).map((it) => ({ question: it.question, answer: stripInlineLinks(it.answer) }))
+      : [],
   )
 
 export async function offerPageMetadata(slug: OfferPageSlug, locale: string): Promise<Metadata> {
